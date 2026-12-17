@@ -23,48 +23,110 @@ func star(p,r,c):
 	var a=[]
 	for i in 8: a.append(p+Vector2.from_angle(i*PI/4)*r*(.3 if i%2 else 1.))
 	poly(a,c)
-func dino(i,p,k,dir,act=0.,king=false,neon=false):
-	var skin=Color(SKIN[i]) if not neon else Color("4aefc5")
-	var dark=skin.darkened(.38)
-	var walk=sin(clock*9+p.x*.03)
-	draw_set_transform(p+Vector2(0,-act*15),act*.22*dir,Vector2(k*dir,k))
-	var wing=-30.-23*sin(clock*10)
-	if i==2:
-		poly([Vector2(-25,7),Vector2(-67,wing),Vector2(-12,wing+9),Vector2(14,0)],dark)
-	else:
-		for j in [-1,1]:
-			var x=j*16+walk*4*j
-			var y=29+walk*j*4
-			draw_line(Vector2(j*12,6),Vector2(x,y),dark,12)
-			oval(Vector2(x+4,y),10,5,INK)
-	var tip=Vector2(-64,-9+walk*5-act*34)
-	poly([Vector2(-10,-13),tip,Vector2(-34,10),Vector2(-8,15)],skin)
+func limb(a,b,r,c):
+	draw_line(a,b,c,r*2,true)
+	draw_circle(a,r,c)
+	draw_circle(b,r,c)
+func dino(i,p,k,dir,act=0.,king=false,neon=false,wind=0.):
+	var base=Color(["70c963","db7948","41bcdc","a081d1","f16b52"][i]) if not neon else Color("4aefc5")
+	var shade=base.darkened(.42)
+	var light=base.lightened(.32)
+	var belly=Color("ffe3a1")
+	var t=clock*8+p.x*.018
+	var step=sin(t)
+	var heavy=i==1 or i==3
+	var flying=i==2
+	var tilt=[-.34,.06,.22,-.13,-.39][i]*act+wind*.18
+	draw_set_transform(p+Vector2(0,wind*8+step*1.6),dir*tilt,Vector2(k*dir,k*(1.-wind*.12)))
+	var tail=Vector2(-74,-7+step*6)
 	if i==1:
-		oval(tip,14,12,dark)
-		for j in 5:
-			var x=j*13-33
-			poly([Vector2(x,-8),Vector2(x+5,-30),Vector2(x+17,-9)],WHITE)
-	oval(Vector2.ZERO,36,21,skin)
-	oval(Vector2(6,8),25,11,skin.lightened(.5))
-	for j in 3: draw_circle(Vector2(j*12-23,-9),4,dark)
-	if i==2:
-		poly([Vector2(12,2),Vector2(-7,wing),Vector2(-59,wing-7),Vector2(-32,1)],skin.lightened(.25))
-		poly([Vector2(49,-22),Vector2(88,-12),Vector2(45,-5)],GOLD)
+		tail=Vector2(-69+wind*39-act*12,-6-54*act+wind*26)
+		limb(Vector2(-26,0),tail,6,shade)
+		for j in 4: draw_circle(tail.lerp(Vector2(-26,0),j*.19),7,base)
+		oval(tail,17,14,shade)
+		oval(tail-Vector2(2,4),16,10,base)
+		oval(tail-Vector2(6,7),7,4,light)
+		if act>.18: draw_arc(Vector2(-20,0),75,PI+.05,PI+.88,16,GOLD,3,true)
+	elif not flying:
+		poly([Vector2(-13,-16),Vector2(-44,-6),tail,Vector2(-44,6),Vector2(-14,15)],base)
+		poly([tail,Vector2(-39,1),Vector2(-20,8),Vector2(-16,14),Vector2(-45,6)],shade)
+	var flap=sin(clock*10)*33-26-act*25
+	if flying:
+		poly([Vector2(-18,8),Vector2(-68,flap),Vector2(-16,flap-18),Vector2(16,0)],shade)
+	else:
+		for side in [-1,1]:
+			for j in (2 if heavy else 1):
+				var x=(-20 if j==0 else 21) if heavy else -9
+				var hip=Vector2(x+side*5,6)
+				var s=step*side*(1 if j else -1)
+				var knee=hip+Vector2(6+s*6,11)
+				var foot=hip+Vector2(-2+s*11,25-maxf(0,s)*7)
+				var col=shade if side==-1 else base
+				limb(hip,knee,8,col)
+				limb(knee,foot,5,col)
+				oval(foot+Vector2(4,0),10,4,col)
+				for m in 2: oval(foot+Vector2(10+m*3,1),2,3,belly)
+	var h=22 if heavy else (12 if flying else 16)
+	oval(Vector2(0,1),38,h+2,shade)
+	oval(Vector2(0,-2),38,h,base)
+	oval(Vector2(3,5),29,h*.57,belly)
+	oval(Vector2(-3,-6),31,h*.61,base)
+	for j in 5:
+		var x=j*11-24
+		poly([Vector2(x,-h+1),Vector2(x+6,-h),Vector2(x+2,-3+j%2*4)],shade)
+	if i==1:
+		for j in 7:
+			var a=Vector2(j*10-32,-20+abs(j-3)*3)
+			poly([a-Vector2(6,0),a-Vector2(4,13),a+Vector2(7,0)],belly)
+			oval(a,9,7,shade)
+			oval(a-Vector2(1,3),7,4,light)
+			draw_circle(a+Vector2(0,11),4,shade)
+	if flying:
+		var elbow=Vector2(-14,flap-10)
+		var tip=Vector2(-81,flap+7)
+		poly([Vector2(12,1),elbow,tip,Vector2(-47,flap*.55+7),Vector2(-25,13)],base)
+		for j in 3: draw_line(elbow,tip.lerp(Vector2(-25,13),.24+j*.26),shade,2,true)
+		limb(Vector2(12,1),elbow,3,light)
+		limb(elbow,tip,2,light)
+	elif not heavy:
+		limb(Vector2(15,3),Vector2(24,14),4,shade)
+		limb(Vector2(24,14),Vector2(32,12),3,light)
+	var head=Vector2(38,[-23,-5,-16,-11,-32][i]+sin(t*.6)*2)
+	limb(Vector2(18,-3),head,11 if not heavy else 15,base)
 	if i==3:
-		for j in 7: draw_circle(Vector2(26,-15)+Vector2.from_angle(j*.52+1.6)*23,11,dark)
-	if i==4: draw_line(Vector2(38,-24),Vector2(1,-48),dark,12,true)
-	oval(Vector2(26,-7),15,21,skin)
-	oval(Vector2(40,-18),22,20,skin)
-	if i!=2: oval(Vector2(53,-10),18,12,skin)
+		for j in 9:
+			var pt=head+Vector2.from_angle(1.7+j*.44)*24
+			draw_circle(pt,10,shade)
+			draw_circle(pt,6,light)
+		oval(head-Vector2(9,4),20,25,base)
+	if i==4 or flying:
+		var end=head+Vector2(-39,-17 if flying else -22)
+		limb(head-Vector2(5,9),end,6,shade)
+		limb(head-Vector2(6,12),end-Vector2(0,3),3,GOLD)
+	if flying:
+		poly([head,head+Vector2(49,4+10*act),head+Vector2(9,12)],Color("e07936"))
+		poly([head-Vector2(0,8),head+Vector2(51,1),head+Vector2(8,5)],GOLD)
+	else:
+		oval(head+Vector2(14,9+act*8),17,6+act*3,shade)
+		oval(head+Vector2(16,11+act*11),15,4,belly)
+		oval(head+Vector2(17,2),18,10,base)
+		draw_circle(head+Vector2(28,0),2,shade)
+		if i==0:
+			for m in 3: poly([head+Vector2(13+m*5,9),head+Vector2(17+m*5,9),head+Vector2(15+m*5,14)],WHITE)
+	oval(head,19,17,base)
 	if i==3:
-		for x in [29,47,61]: poly([Vector2(x,-23),Vector2(x+12,-46 if x<60 else -32),Vector2(x+10,-19)],WHITE)
-	draw_circle(Vector2(43,-19),8,WHITE)
-	draw_circle(Vector2(45,-19),5,INK)
-	draw_circle(Vector2(46,-21),2,Color.WHITE)
-	draw_line(Vector2(50,-6),Vector2(64,-7+act*5),INK,2,true)
+		for x in [-10,4,23]:
+			var q=head+Vector2(x,-9)
+			poly([q-Vector2(5,0),q+Vector2(18,-24 if x<20 else -13),q+Vector2(7,1)],WHITE)
+	var eye=head+Vector2(6,-4)
+	draw_circle(eye,8,WHITE)
+	draw_circle(eye+Vector2(2,0),5,INK)
+	draw_circle(eye+Vector2(3,-2),2,Color.WHITE)
+	limb(eye-Vector2(8,10+act*3),eye+Vector2(6,-8),2,shade)
 	if king:
-		poly([Vector2(24,-36),Vector2(19,-58),Vector2(33,-49),Vector2(40,-65),Vector2(47,-49),Vector2(60,-58),Vector2(55,-36)],GOLD)
-		draw_circle(Vector2(40,-45),4,Color.TOMATO)
+		var q=head-Vector2(2,16)
+		poly([q-Vector2(14,0),q-Vector2(20,21),q-Vector2(7,12),q-Vector2(0,28),q+Vector2(8,-12),q+Vector2(20,-21),q+Vector2(14,0)],GOLD)
+		draw_circle(q-Vector2(0,8),4,Color.TOMATO)
 	draw_set_transform(Vector2.ZERO)
 func valley(stage):
 	var sky=[["218e96","ffec99"],["813f56","ffac52"],["382856","ef7890"]][stage]

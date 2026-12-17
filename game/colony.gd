@@ -7,6 +7,15 @@ const TRAITS=["Quick headbutts","Heavy tail crits","Catches amber flies","Crew s
 const GENES=["Strong claws","Prime cuts","Amber focus"]
 const RELICS=["Auto tap","Amber lure","Neon plumage"]
 const RARE=["Suncrest","Moonwing","Starhorn"]
+const SKILLS=["Hot streak","Pack bond","Amber eyes","Hammer claw","War drums","Fire rain","Deep cracks","Alpha instinct","Swift hatch"]
+const PERKS=["Heat +50%","Crew +30%","Crit window +2s","Slam ×20","Stomp +5s","Meteor DNA ×3","Crit power ×2","Alpha ×40","Hatch in 8 taps"]
+const COSTS=[60,180,360,1200,2400,3600,10000,18000,25000]
+var skills=[0,0,0,0,0,0,0,0,0]
+func learn(i):
+	if skills[i] or (i>=3 and not skills[i-3]) or dna<COSTS[i]: return false
+	dna-=COSTS[i]
+	skills[i]=1
+	return true
 var dna=0.
 var total=0.
 var count=[0,0,0,0,0]
@@ -33,7 +42,7 @@ func cost(i):
 func active(i):
 	return count[i]+alpha[i]>0
 func strength(i):
-	return (count[i]+alpha[i]*25)*POWER[i]*pow(1.4,gene[1])*(1.+rare[1]*.2)
+	return (count[i]+alpha[i]*(25+15*skills[7]))*POWER[i]*pow(1.4,gene[1])*(1.+rare[1]*.2)*(1.+skills[1]*.3)
 func tap():
 	return pow(2.,gene[0])*(1.+rare[0]*.25)
 func combo():
@@ -83,14 +92,14 @@ func reset():
 	frenzy=0
 func save_game():
 	var cfg=ConfigFile.new()
-	for k in ["dna","total","count","alpha","gene","rare","relic","shards","muted"]:
+	for k in ["dna","total","count","alpha","gene","rare","relic","shards","muted","skills"]:
 		cfg.set_value("nest",k,get(k))
 	cfg.set_value("nest","time",Time.get_unix_time_from_system())
 	cfg.save("user://nest.cfg")
 func restore():
 	var cfg=ConfigFile.new()
 	if cfg.load("user://nest.cfg")!=OK: return
-	for k in ["dna","total","count","alpha","gene","rare","relic","shards","muted"]:
+	for k in ["dna","total","count","alpha","gene","rare","relic","shards","muted","skills"]:
 		set(k,cfg.get_value("nest",k,get(k)))
 	away(Time.get_unix_time_from_system()-cfg.get_value("nest","time",0))
 func away(seconds):

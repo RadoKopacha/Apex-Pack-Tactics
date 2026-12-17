@@ -84,23 +84,33 @@ func pop(p,s,col=GOLD):
 func sparks(p,n):
 	for j in n:
 		particles.append([p,Vector2.from_angle(randf()*TAU)*randf_range(70,360),randf_range(.27,.65)])
+func windup(i):
+	var remaining=(1.-c.phase[i])*c.DELAY[i]/c.speed(i)
+	return sin(PI*clampf(1.-remaining/.34,0.,1.)) if anim[i]<=0 else 0.
 func pos(i):
 	var r=POS[i]+Vector2(19*sin(clock*1.8+i),0)
 	if i==2:
 		r+=Vector2(65*sin(clock*1.7),39*cos(clock*2))
 		for a in flies:
 			if a[2]==0: return r.lerp(a[0],clampf(a[1]/3.,0,1))
-	return r.lerp(E+Vector2(0,35),anim[i]*(.66 if i==0 or i==2 else .40))
+	var target=[Vector2(284,507),Vector2(537,503),Vector2(215,330),Vector2(198,421),Vector2(461,532)][i]
+	var a=maxf(anim[i],smoothstep(.0,.13,.13-(1.-c.phase[i])*c.DELAY[i]/c.speed(i)))
+	var jump=sin(a*PI)
+	return r.lerp(target,a)+Vector2((1 if i==1 or i==4 else -1)*windup(i)*19,-jump*[38,4,36,13,22][i])
 func strike(i):
 	c.gain(c.strength(i))
 	anim[i]=1.
+	wob=maxf(wob,.13)
+	var contact=[Vector2(334,464),Vector2(443,432),Vector2(258,367),Vector2(248,397),Vector2(397,502)][i]
+	sparks(contact,6 if i!=1 else 14)
+	if i!=1: pop(contact+Vector2([-50,0,-56,-81,41][i],[55,0,-68,12,53][i]),"+"+num(c.strength(i)),MINT)
 	if i==1:
 		shake=.16
 		feedback(2)
 		sparks(Vector2(465,470),8)
 		pop(Vector2(508,435),"CRIT +"+num(c.strength(i)))
 	if i==3:
-		c.aura=7.
+		c.aura=7.+5*c.skills[4]
 		tell("STOMP   •   2× crew speed")
 	if i==4:
 		c.frenzy+=25
@@ -110,11 +120,11 @@ func strike(i):
 			tell("STAMPEDE   •   3× crew speed")
 func crack(p,slam):
 	var crit=cracks<0 and p.distance_to(spot)<52
-	c.heat=minf(1.,c.heat+.065)
+	c.heat=minf(1.,c.heat+.065*(1.+c.skills[0]*.5))
 	c.idle=0
-	var n=c.tap()*c.combo()*(10 if slam else 1)
+	var n=c.tap()*c.combo()*(10+10*c.skills[3] if slam else 1)
 	if crit:
-		n*=5+2*c.gene[2]+c.rare[2]
+		n*=(5+2*c.gene[2]+c.rare[2])*(1+c.skills[6])
 		cracks=5.
 		c.burst=4.
 	if slam or crit:
@@ -128,7 +138,7 @@ func crack(p,slam):
 	feedback(2 if slam else (3 if crit else 0))
 	if mystery>0:
 		hits+=1
-		if hits>=14:
+		if hits>=14-6*c.skills[8]:
 			mystery=0
 			var i=randi()%3
 			c.rare[i]+=1
@@ -142,7 +152,7 @@ func collect(a):
 		c.idle=-10.
 		tell("AMBER FLY   •   Crew frenzy!")
 	else:
-		var n=ceilf(c.rate()*4+c.tap()*15)
+		var n=ceilf(c.rate()*4+c.tap()*15)*(1+2*c.skills[5])
 		c.gain(n)
 		pop(a[0],"+"+num(n))
 	sparks(a[0],16)
@@ -164,9 +174,20 @@ func touch(p,id):
 		return
 	if p.y>=704:
 		if p.y<793:
-			tab=clampi(int(p.x/240),0,2)
+			tab=clampi(int(p.x/180),0,3)
 			feedback()
 			print("NEST_TAB_",tab)
+			return
+		if tab==3:
+			if p.y<845 or p.y>=1265: return
+			var node=clampi(int(p.x/240),0,2)+3*int((p.y-845)/140)
+			if c.skills[node]: tell(c.PERKS[node]+"   •   Active")
+			elif node>=3 and not c.skills[node-3]: tell("Learn "+c.SKILLS[node-3]+" first")
+			elif c.learn(node):
+				transact(true)
+				tell(c.SKILLS[node]+" unlocked!")
+				print("NEST_SKILL")
+			else: tell("Need "+num(c.COSTS[node]-c.dna)+" more DNA")
 			return
 		var i=int((p.y-793)/95)
 		if i>=5: return
@@ -253,7 +274,7 @@ func _process(dt):
 	mystery-=dt
 	cracks-=dt
 	if cracks<0 and cracks+dt>=0: spot=E+Vector2(randf_range(-64,64),randf_range(-83,83))
-	if cracks< -2.6: cracks=4.
+	if cracks< -2.6-2*c.skills[2]: cracks=4.
 	wait-=dt
 	if wait<=0: spawn_event()
 	care-=dt
@@ -298,12 +319,37 @@ func _process(dt):
 		a[3]-=dt
 		if a[3]<=0: texts.erase(a)
 	queue_redraw()
+func tree_view():
+	label(0,826,"Permanent skills   •   Tap a node to learn",22,WHITE,720)
+	draw_line(Vector2(120,837),Vector2(600,837),MINT,3,true)
+	star(Vector2(360,837),8,GOLD)
+	for j in 3:
+		var x=120+j*240
+		draw_line(Vector2(x,839),Vector2(x,1180),Color("486569"),6,true)
+		for row in 3:
+			var i=j+row*3
+			var y=845+row*140
+			var done=c.skills[i]>0
+			var locked=row>0 and not c.skills[i-3]
+			var color=[GOLD,MINT,Color("ff9880")][j]
+			var edge=Color("38575c") if locked else color
+			draw_line(Vector2(x,y-26 if row else y-9),Vector2(x,y+5),edge,6,true)
+			box(x-112,y,224,116,19,edge)
+			box(x-109,y+3,218,110,16,Color("21474c") if not done else color.darkened(.68))
+			label(x-111,y+33,c.SKILLS[i],23,WHITE,222)
+			label(x-111,y+65,c.PERKS[i],20,color,222)
+			var tag="Active" if done else num(c.COSTS[i])+" DNA"
+			if locked: tag="Locked"
+			label(x-111,y+96,tag,21,MINT if done or (not locked and c.dna>=c.COSTS[i]) else WHITE,222)
 func drawer():
 	draw_rect(Rect2(0,704,720,576),Color("102c33"))
-	for i in 3:
-		var x=i*240
-		box(x+8,713,224,69,21,GOLD if tab==i else Color("20444a"))
-		label(x,758,["Dinos","Upgrades","Hatchery"][i],30,INK if tab==i else WHITE,240)
+	for i in 4:
+		var x=i*180
+		box(x+6,713,168,69,21,GOLD if tab==i else Color("20444a"))
+		label(x,758,["Dinos","Upgrades","Hatchery","Skills"][i],26,INK if tab==i else WHITE,180)
+	if tab==3:
+		tree_view()
+		return
 	for i in 5:
 		var y=793+i*95
 		box(13,y,694,87,19,Color("21474c"))
@@ -316,7 +362,7 @@ func drawer():
 			title=c.NAMES[i]+"  ×"+str(c.count[i])
 			if c.alpha[i]>0: title+="  ♛"+str(c.alpha[i])
 			desc=c.TRAITS[i]+"   +"+num(c.POWER[i]*pow(1.4,c.gene[1]))+" DNA"
-			if c.count[i]>=10: desc="MERGE 10   ›   ALPHA  ×25"
+			if c.count[i]>=10: desc="MERGE 10   ›   ALPHA  ×"+str(25+15*c.skills[7])
 			price="Buy   "+num(c.price(i))
 			ok=c.dna>=c.price(i)
 		elif tab==1:
@@ -339,7 +385,7 @@ func drawer():
 		else:
 			if i==0:
 				label(37,y+37,"Fossil shards   "+str(c.shards),30,GOLD)
-				label(37,y+69,"Catch a wobble with 14 taps to hatch a shiny",22,WHITE)
+				label(37,y+69,"Catch a wobble with %d taps to hatch a shiny"%(14-6*c.skills[8]),22,WHITE)
 				continue
 			if i==1:
 				for j in 3:
@@ -373,11 +419,11 @@ func _draw():
 	for i in [3,1,4,0,2]:
 		if not c.active(i): continue
 		var p=pos(i)+offset
-		if i==1 and c.phase[i]>.88: p.x+=sin((c.phase[i]-.88)*26)*26
+		if i!=2: oval(Vector2(POS[i].x,POS[i].y+29),53,9,Color("12333755"))
 		if c.mood[i]>0 or c.rush>0 or c.aura>0: oval(p,84,48,Color("ffd03966"))
 		if i==0:
 			for j in mini(3,c.count[i]-1): dino(0,p-Vector2(48+j*49,-22+12*(j%2)),.49,1,anim[i])
-		dino(i,p,[.86,1.26,.9,1.15,1.][i]*(1.24 if c.alpha[i] else 1.),1 if p.x<360 or i==1 else -1,anim[i],c.alpha[i]>0,c.relic[2]>0)
+		dino(i,p,[.86,1.26,.9,1.15,1.][i]*(1.24 if c.alpha[i] else 1.),1 if p.x<360 or i==1 else -1,anim[i],c.alpha[i]>0,c.relic[2]>0,windup(i))
 		if i==4 and anim[i]>0: draw_arc(p-Vector2(42,19),44-anim[i]*25,2.4,4.,20,WHITE,4)
 	if hungry>=0:
 		var p=pos(hungry)-Vector2(0,75)
@@ -413,8 +459,8 @@ func _draw():
 	if c.rush>0: info="Stampede   ×3   "+str(ceili(c.rush))+"s"
 	if cracks<0: info="Hit the glowing crack!"
 	if tip_time>0: info=tip
-	if mystery>0: info="HATCH!   "+str(hits)+" / 14   •   "+str(ceili(mystery))+"s"
-	if charge>=1: info="Release for 10×!"
+	if mystery>0: info="HATCH!   "+str(hits)+" / "+str(14-6*c.skills[8])+"   •   "+str(ceili(mystery))+"s"
+	if charge>=1: info="Release for "+str(10+10*c.skills[3])+"×!"
 	box(87,642,546,51,25,INK)
 	label(87,676,info,23,GOLD if tip_time>0 or charge>=1 else WHITE,546)
 	drawer()
@@ -424,7 +470,7 @@ func _draw():
 		label(38,547,modal,42,GOLD,644)
 		if modal=="The Asteroid":
 			label(38,602,"Lose crew, DNA and upgrades for "+str(c.reward())+" shards?",24,WHITE,644)
-			label(38,644,"Keep shinies and relics",23,MINT,644)
+			label(38,644,"Keep skills, shinies and relics",23,MINT,644)
 			label(39,733,"Cancel",30,WHITE,318)
 			box(365,670,292,97,26,GOLD)
 			label(365,731,"Reset",32,INK,292)

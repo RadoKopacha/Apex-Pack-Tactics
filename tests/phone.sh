@@ -5,7 +5,7 @@ adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell wm size 720x1280
 adb shell wm density 280
 adb logcat -c
-adb shell monkey -p com.petarnikolov.ambernest -c android.intent.category.LAUNCHER 1
+adb shell monkey -p com.petarnikolov.ambernest.skills -c android.intent.category.LAUNCHER 1
 wait_for() {
   for i in $(seq 1 50); do
     if adb logcat -d | grep -q "$1"; then return 0; fi
@@ -25,9 +25,15 @@ adb shell input tap 600 830
 wait_for NEST_BUY
 sleep 2
 adb exec-out screencap -p > helper.png
-adb shell input tap 355 746
+adb shell input tap 270 746
 wait_for NEST_TAB_1
-adb shell input tap 601 746
+adb shell input tap 450 746
 wait_for NEST_TAB_2
-adb shell pidof com.petarnikolov.ambernest
+for i in $(seq 1 7); do adb shell input swipe 360 380 360 380 1370; done
+adb shell input tap 633 746
+wait_for NEST_TAB_3
+adb shell input tap 124 901
+wait_for NEST_SKILL
+adb exec-out screencap -p > skills.png
+adb shell pidof com.petarnikolov.ambernest.skills
 if adb logcat -d | grep -E "SCRIPT ERROR|Fatal signal|FATAL EXCEPTION"; then exit 1; fi
