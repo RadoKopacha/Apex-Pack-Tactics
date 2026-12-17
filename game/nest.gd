@@ -1,4 +1,125 @@
-extends "res://camp.gd"
+extends "res://hunting.gd"
+var bulk=0
+var hold_id=-1
+var hold_item=-1
+var hold_tab=0
+var hold_origin=Vector2.ZERO
+var hold_seconds=0.
+var next_buy=3.
+var detail_id=-1
+var utility=false
+var pending=""
+var hint=""
+var scroll_id=-1
+var scroll_at=0.
+var scroll_origin=0.
+var scroll_y=0.
+var hatch_fx=0.
+func batch(i,kind):
+	var n=0
+	var limit=[1,10,100,10000][bulk]
+	for j in limit:
+		if not (c.buy(i) if kind==0 else c.upgrade(i)): break
+		n+=1
+	return n
+func purchase(i,id,p):
+	var n=batch(i,tab)
+	transact(n>0)
+	if not n: return
+	if tab==0:
+		if not crew.has(i):
+			rotate_crew(true)
+			if not crew.has(i): crew[-1]=i
+		if not c.muted: audio.voice(i,true)
+	hold_id=id
+	hold_tab=tab
+	hold_item=i
+	hold_origin=p
+	hold_seconds=0.
+	next_buy=3.
+func repeat_buy(dt):
+	if hold_id<0: return
+	if tab!=hold_tab or menu or utility or page>=0 or hunt!="" or modal!="" or intro>0:
+		hold_id=-1
+		return
+	hold_seconds+=dt
+	while hold_seconds>=next_buy:
+		var n=batch(hold_item,hold_tab)
+		if n==0:
+			hold_id=-1
+			tell("Out of DNA")
+			break
+		if next_buy==3.: print("HOLD_BUY")
+		next_buy+=.18
+		feedback()
+		c.save_game()
+func shell_hit(amount):
+	c.wear+=amount
+	if c.wear<c.hardness(): return
+	c.egg+=1
+	c.wear=0
+	hatch_fx=.53
+	shatter(E)
+	var award=ceilf((10+c.egg*2)*c.tap()+c.rate(false)*2)
+	c.gain(award)
+	tell("Egg "+str(c.egg)+" hatched   +"+num(award))
+	c.save_game()
+func utilities(p):
+	if p.y<140:
+		utility=false
+		pending=""
+	elif p.y>=265 and p.y<685:
+		var j=int((p.y-265)/140)
+		if not c.relic[j] and c.shards>=j+1:
+			c.shards-=j+1
+			c.relic[j]=1
+			transact(true)
+	elif p.y>=790 and p.y<910:
+		pending=""
+		DisplayServer.clipboard_set(c.pack_save())
+		hint="Code copied. Save it before changing apps."
+	elif p.y>=945 and p.y<1070:
+		if pending=="":
+			var code=DisplayServer.clipboard_get()
+			if Colony.new().unpack_save(code):
+				pending=code
+				hint="Tap again to replace current progress."
+			else: hint="Copy a valid Amber Nest save first."
+		else:
+			if c.unpack_save(pending):
+				c.save_game()
+				get_tree().reload_current_scene()
+			pending=""
+func utility_draw():
+	draw_rect(Rect2(0,0,720,1280),INK)
+	label(42,84,"‹ Nest",28,MINT)
+	label(0,177,"Nest keepsakes",39,WHITE,720)
+	label(0,228,num(c.shards)+" fossil shards",24,GOLD,720)
+	for j in 3:
+		var y=265+j*140
+		box(30,y,660,123,24,Color("21474c"))
+		label(62,y+48,c.RELICS[j],30)
+		label(62,y+91,["One tap per second","Events every 16s","Gold markings"][j],22,MINT)
+		label(470,y+72,"Owned" if c.relic[j] else str(j+1)+" shards",24,GOLD,200)
+	label(0,742,"Save transfer",32,WHITE,720)
+	for i in 2:
+		box(50,790+i*155,620,120,23,GOLD if not i else MINT)
+		label(50,862+i*155,["Copy save code","Paste save code" if pending=="" else "Confirm replacement"][i],32,INK,620)
+	label(0,1135,hint,24,WHITE,720)
+	label(0,1203,"Keep the code in Notes for your next install.",22,MINT,720)
+func stats_draw():
+	var i=detail_id
+	draw_rect(Rect2(0,0,720,1280),Color("081f2ae8"))
+	box(36,192,648,905,35,INK)
+	label(36,275,c.NAMES[i],39,GOLD,648)
+	dino(i,Vector2(360,459),1.85,1,.25+.25*sin(clock*4),c.alpha[i]>0,c.relic[2]>0)
+	label(36,599,c.TRAITS[i],27,WHITE,648)
+	label(36,667,["Juvenile","Adult","Elder","Ancient"][c.stage(i)]+"   •   "+str(c.owned(i))+" owned",28,MINT,648)
+	label(36,748,num(c.strength(i))+" DNA per hit",28,WHITE,648)
+	label(36,809,"Every %.2fs"%[c.DELAY[i]/c.speed(i)],28,WHITE,648)
+	label(36,885,"Evolves at 10, 25 and 50 copies",23,GOLD,648)
+	label(36,1004,"Tap to return",26,MINT,648)
+
 const Colony=preload("res://colony.gd")
 const E=Vector2(360,380)
 const POS=[Vector2(145,550),Vector2(570,550),Vector2(115,354),Vector2(605,354)]
@@ -10,8 +131,8 @@ var show_hit=0.
 
 func rotate_crew(force=false):
 	var ready=[]
-	for q in 15:
-		var i=(roster*5+q)%15
+	for q in 20:
+		var i=(roster*5+q)%20
 		if c.active(i): ready.append(i)
 	if ready.is_empty():
 		crew.clear()
@@ -100,6 +221,7 @@ func unleash(delta):
 			c.rush=maxf(8.,c.rush)
 			tell("Herd call   •   3× crew")
 	n*=1+c.skills[12]
+	shell_hit(6)
 	attack_guardian(8)
 	c.gain(n)
 	pop(E-Vector2(0,55),"+"+num(n),WHITE)
@@ -128,7 +250,7 @@ func calls_view():
 	label(71,995,"Sound & vibration",29,INK)
 	box(485,938,158,84,38,Color("34634f") if not c.muted else Color("685d50"))
 	label(485,991,"Off" if c.muted else "On",28,WHITE,158)
-	label(55,1078,"Lifetime DNA   "+num(c.lifetime)+"     /     v0.5",23,INK,610)
+	label(55,1078,"Lifetime DNA   "+num(c.lifetime)+"     /     v0.6",23,INK,610)
 	box(54,1110,612,94,32,INK)
 	label(54,1170,"Back to nest",32,WHITE,612)
 func strike_fx():
@@ -148,13 +270,14 @@ func exit_map():
 	print("NEST_MAP_CLOSED")
 func map_point(i):
 	i=i%9
-	return Vector2([144,360,576][i%3]+[0,-24,18][int(i/3.)]*(1 if i%3==0 else (-1 if i%3==2 else 0)),354+int(i/3.)*207)
+	return Vector2([144,360,576][i%3]+[0,-24,18][int(i/3.)]*(1 if i%3==0 else (-1 if i%3==2 else 0)),354+int(i/3.)*303-scroll_y)
 func map_touch(p):
 	if p.y<135:
 		exit_map()
 		return
 	if p.y<211:
 		chapter=clampi(int(p.x/180),0,3)
+		scroll_y=0.
 		chosen=chapter*9
 		tip_time=0
 		return
@@ -225,7 +348,7 @@ func meteor(p,k):
 var flies=[]
 var mystery=0.
 var hits=0
-var anim=[0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.]
+var anim=[0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.]
 var particles=[]
 var texts=[]
 var modal=""
@@ -254,6 +377,16 @@ func feedback(i=0):
 	if OS.get_name()=="Android": Input.vibrate_handheld([10,23,38,19][i])
 	audio.play(i)
 func _notification(what):
+	if what in [NOTIFICATION_WM_GO_BACK_REQUEST,NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT]:
+		hold_id=-1
+		scroll_id=-1
+		press=-1
+	if what==NOTIFICATION_WM_GO_BACK_REQUEST and (utility or detail_id>=0 or hunt!=""):
+		utility=false
+		pending=""
+		detail_id=-1
+		hunt=""
+		return
 	if what==NOTIFICATION_WM_GO_BACK_REQUEST and page>=0:
 		page=-1
 		return
@@ -335,10 +468,11 @@ func crack(p,slam):
 		n*=((3 if c.early() else 5)+2*c.gene[2]+c.rare[2])*(1+c.skills[6])*(1+c.skills[27])*pow(1.1,c.mastery[2])
 		cracks=5.
 		c.burst=4.
+	shell_hit(4 if slam else (2 if crit else 1))
 	attack_guardian(5 if slam else (3 if crit else 1))
 	if slam or crit:
 		wave=.46
-		for i in 15:
+		for i in 20:
 			if c.active(i): strike(i)
 	c.gain(n)
 	wob=.32
@@ -378,12 +512,23 @@ func transact(ok):
 		print("NEST_BUY")
 	else: tell("Need more DNA or shards")
 func touch(p,id):
+	if hold_id>=0: hold_id=-1
 	if falling>0: return
 	if modal!="":
 		if modal=="The Asteroid" and p.y>=670 and p.y<775 and p.x>360:
 			falling=1.5
 			feedback(2)
 		modal=""
+		return
+	if hunt!="":
+		hunt_touch(c,p)
+		feedback()
+		return
+	if detail_id>=0:
+		detail_id=-1
+		return
+	if utility:
+		utilities(p)
 		return
 	if page>=0:
 		camp_touch(c,p)
@@ -396,6 +541,12 @@ func touch(p,id):
 		calls(p)
 		return
 	if tab==3:
+		if p.y>210 and p.y<900:
+			scroll_id=id
+			scroll_origin=p.y
+			scroll_at=scroll_y
+			map_touch(p)
+			return
 		map_touch(p)
 		return
 	if p.y<120 and p.x>=377 and p.x<=596:
@@ -415,49 +566,48 @@ func touch(p,id):
 		if p.y<793:
 			previous=tab
 			tab=clampi(int(p.x/180),0,3)
+			if tab==2:
+				hunt="map"
+				tab=previous
+				press=-1
+				print("NEST_TAB_2")
+				return
 			if tab==3:
+				scroll_y=0
 				press=-1
 				tip_time=0.
 				chosen=maxi(0,c.skills.find(0))
 				chapter=int(chosen/9.)
+				scroll_y=200. if chosen%9>=6 else 0.
 			feedback()
 			print("NEST_TAB_",tab)
 			return
-		if tab==0 and p.y<850:
-			roster=clampi(int(p.x/240),0,2)
+		if p.y<850:
+			if p.x>=577:
+				bulk=(bulk+1)%4
+				feedback()
+				return
+			if tab==1: return
+			roster=clampi(int(p.x/144),0,3)
 			feedback()
 			rotate_crew(true)
 			print("NEST_ROSTER_",roster)
 			return
-		var i=int((p.y-850)/84) if tab==0 else int((p.y-793)/95)
+		var i=int((p.y-850)/84)
 		if i>=5: return
 		if tab==0:
 			i+=roster*5
-			if c.count[i]>=10 and p.x<490: transact(c.merge(i))
-			else:
-				var bought=c.buy(i)
-				transact(bought)
-				if bought and not crew.has(i):
-					rotate_crew(true)
-					if not crew.has(i): crew[-1]=i
-				if bought and not c.muted: audio.voice(i,true)
+			if p.x<125: detail_id=i
+			elif c.count[i]>=10 and p.x<490: transact(c.merge(i))
+			else: purchase(i,id,p)
 		elif tab==1:
-			if i<3: transact(c.upgrade(i))
+			if i<3: purchase(i,id,p)
 			elif i==3:
-				c.muted=not c.muted
-				c.save_game()
-				feedback()
+				utility=true
+				hint=""
 			else:
 				if c.reward()>0: modal="The Asteroid"
 				else: tell(num(c.next_goal()-c.lifetime)+" DNA to next prestige")
-		elif i>=2:
-			var j=i-2
-			if c.relic[j]>0: tell("Already active")
-			elif c.shards>=j+1:
-				c.shards-=j+1
-				c.relic[j]=1
-				transact(true)
-			else: tell("Earn shards with The Asteroid")
 		return
 	if impact>0 and p.distance_to(rock())<94:
 		hit_rock()
@@ -479,7 +629,17 @@ func touch(p,id):
 		point=p
 		wob=.14
 func _input(e):
+	if e is InputEventScreenDrag:
+		var pos2=to_local(e.position)
+		if e.index==hold_id and pos2.distance_to(hold_origin)>46: hold_id=-1
+		if e.index==scroll_id: scroll_y=clampf(scroll_at+scroll_origin-pos2.y,0.,210.)
 	if e is InputEventScreenTouch:
+		if not e.pressed and e.index==hold_id: hold_id=-1
+		if not e.pressed and e.index==scroll_id:
+			scroll_id=-1
+			var release=to_local(e.position)
+			if not e.canceled and absf(release.y-scroll_origin)<14: map_touch(release)
+			return
 		if e.pressed: touch(to_local(e.position),e.index)
 		elif e.index==press:
 			held=maxf(held,(Time.get_ticks_msec()-started)*.001)
@@ -511,6 +671,13 @@ func _process(dt):
 	clock+=dt
 	audio.score(int(c.total>=2500)+int(c.total>=30000),c.music and not c.muted,dt)
 	simulate(dt)
+	repeat_buy(dt)
+	hatch_fx-=dt
+	if hunt!="" or utility or detail_id>=0:
+		c.gain(c.rate(false)*dt)
+		if hunt!="": hunting_step(c,dt)
+		queue_redraw()
+		return
 	if intro>0 and modal=="":
 		intro-=dt
 		queue_redraw()
@@ -557,7 +724,7 @@ func _process(dt):
 			mystery=0
 			impact=0.
 			bloom=0.
-			tab=2
+			tab=1
 			sparks(E,80)
 			shake=.38
 			c.save_game()
@@ -598,8 +765,8 @@ func _process(dt):
 	c.auto+=dt
 	if c.auto>=1.:
 		c.auto-=1.
-		c.gain(c.tap()*c.relic[0])
-	for i in 15:
+		c.gain(c.tap()*c.relic[0]+c.land_income())
+	for i in 20:
 		c.mood[i]-=dt
 		
 		if not c.active(i): continue
@@ -650,8 +817,10 @@ func tree_view():
 			var a=map_point(idx)
 			var b=map_point(idx+3)
 			var edge=col if c.skills[idx] else Color("476069")
+			a.y=maxf(275,a.y)
+			b.y=minf(908,b.y)
 			draw_line(a,b,edge,6,true)
-			star(a.lerp(b,.68),11,edge)
+			star(a.lerp(b,fmod(clock*.45,.68)+.17),11,edge)
 	for k in 4:
 		var filled=c.skills.slice(k*9,k*9+9).count(1)
 		box(6+180*k,127,168,79,18,GOLD if k==chapter else INK)
@@ -659,6 +828,7 @@ func tree_view():
 		label(6+180*k,190,str(filled)+" / 9",19,INK if k==chapter else MINT,168)
 	for i in range(9*chapter,9*chapter+9):
 		var p=map_point(i)
+		if p.y<284 or p.y>842: continue
 		var col=colors[i%3]
 		var done=c.skills[i]
 		var locked=i>=3 and not c.skills[i-3]
@@ -678,6 +848,9 @@ func tree_view():
 			draw_polyline(PackedVector2Array([p+Vector2(35,37),p+Vector2(41,43),p+Vector2(51,31)]),INK,4,true)
 		box(p.x-103,p.y+74,206,39,14,Color("0b252c"))
 		label(p.x-103,p.y+101,c.SKILLS[i],22,col if not locked else WHITE,206)
+	box(703,277,6,595,3,INK)
+	box(703,277+scroll_y*1.55,6,250,3,MINT)
+	label(20,902,"Drag to explore",18,MINT,680)
 	var node=chosen
 	var j=node%3
 	var done=c.skills[node]>0
@@ -707,18 +880,21 @@ func drawer():
 		if tab==i:
 			box(x+4,714,172,80,22,paper)
 			draw_rect(Rect2(x+4,759,172,36),paper)
-		label(x,758,["Dinos","Upgrades","Hatchery","Skills"][i],27,INK if tab==i else WHITE,180)
+		label(x,758,["Dinos","Upgrades","Hunt","Skills"][i],27,INK if tab==i else WHITE,180)
 	if tab==3:
 		tree_view()
 		return
 	if tab==0:
-		for j in 3:
-			if roster==j: box(21+j*240,843,198,5,2,Color("a75923"))
-			label(j*240,826,["First crew","Giants","Ancients"][j],24,Color("9e471c") if roster==j else muted,240)
+		for j in 4:
+			if roster==j: box(10+j*144,843,124,5,2,Color("a75923"))
+			label(j*144,826,["Nest","Giants","Ancients","Apex"][j],22,Color("9e471c") if roster==j else muted,144)
+	else: label(35,828,"Hold 3 seconds to keep buying",22,INK)
+	box(581,798,126,45,17,INK)
+	label(581,829,["×1","×10","×100","MAX"][bulk],23,GOLD,126)
 	for row in 5:
 		var i=row+roster*5 if tab==0 else row
-		var y=850+row*84 if tab==0 else 793+row*95
-		if row%2==0: box(9,y,702,83 if tab==0 else 94,17,Color("ecdebc"))
+		var y=850+row*84
+		if row%2==0: box(9,y,702,83,17,Color("ecdebc"))
 		if tab!=2 or i>=2:
 			draw_circle(Vector2(68,y+43),37,Color("d4c194"))
 		var title=""
@@ -745,10 +921,10 @@ func drawer():
 				price=num(c.cost(i))
 				ok=c.dna>=c.cost(i)
 			elif i==3:
-				title="Sound & vibration"
-				desc="Tap to toggle feedback"
-				ok=not c.muted
-				price="On" if ok else "Off"
+				title="Keepsakes & saves"
+				desc="Spend shards or transfer progress"
+				ok=true
+				price="Open"
 			else:
 				title="Asteroid   •   +"+num(c.prestige)+"%"
 				desc=num(c.lifetime)+" / "+num(c.next_goal())+" DNA"
@@ -777,9 +953,20 @@ func drawer():
 		label(127,y+67,desc,19 if desc.length()>29 else 21,muted)
 		box(502,y+14,192,63,18,Color("844119") if ok else Color("b8a780"))
 		box(502,y+9,192,63,18,Color("ffb747") if ok else Color("ded0ad"))
+		if hold_id>=0 and hold_item==i and hold_tab==tab: box(502,y+70,maxf(2,192*minf(1,hold_seconds/3.)),5,2,INK)
 		label(502,y+53,price,20 if price.length()>11 else 25,INK if ok else muted,192)
 func _draw():
 	era_tint=c.eras
+	if modal=="":
+		if hunt!="":
+			hunt_draw(c)
+			return
+		if utility:
+			utility_draw()
+			return
+		if detail_id>=0:
+			stats_draw()
+			return
 	if page>=0 and modal=="":
 		camp(c)
 		return
@@ -791,11 +978,12 @@ func _draw():
 		return
 	var stage=int(c.total>=2500)+int(c.total>=30000)
 	valley(stage)
+	landscape()
 	weather()
 	var offset=Vector2(sin(clock*148)*6,cos(clock*156)*4) if shake>0 else Vector2.ZERO
 	var pulse=1.+maxf(wob,0.)*.16*sin(41*wob)+(.045*sin(clock*20) if mystery>0 else 0.)
 	var charge=minf(1.,held) if press>=0 else 0.
-	shell(E+offset,sin(clock*30)*maxf(wob,0.)*.44+(.15*sin(clock*17) if mystery>0 else 0.),pulse, c.heat,charge,stage,c.power/8.,c.mutation)
+	if hatch_fx<.27: shell(E+offset,sin(clock*30)*maxf(wob,0.)*.44+(.15*sin(clock*17) if mystery>0 else 0.),pulse*clampf(1.-hatch_fx/.27,.05,1.),c.heat,charge,stage,float(c.wear)/c.hardness(),c.mutation)
 	if wave>0: draw_arc(E,160+(1.-wave/.46)*280,0,TAU,90,Color(1,1,.8,wave*2),9,true)
 	if cracks<0:
 		draw_circle(spot,41,Color("ff800080"))
@@ -816,7 +1004,7 @@ func _draw():
 			oval(POS[slot]+Vector2(0,31),55,8,Color("12333755"))
 		if c.mood[i]>0: star(p+Vector2(-45,-35),11,GOLD)
 		var k=(.9 if slot>=2 else 1.08)*(1.09 if c.alpha[i] else 1.)
-		dino(i,p,k,facing,anim[i],c.alpha[i]>0,c.relic[2]>0,windup(i))
+		dino(i,p,k*(1.+c.stage(i)*.055),facing,anim[i],c.alpha[i]>0,c.relic[2]>0 or c.legend,windup(i))
 		if i==4 and anim[i]>0: draw_arc(p+Vector2(facing*42,-19),44-anim[i]*25,2.4,4.,20,WHITE,4)
 	if hungry>=0:
 		var p=pos(hungry)-Vector2(0,75)
@@ -874,7 +1062,7 @@ func _draw():
 	if c.total>5: info="+"+num(c.tap()*c.combo())+" per tap   •   Hold to slam"
 	if c.total>=500 and crew.size()==4 and int(clock)%12<3:
 		var team=0
-		for member in 15:
+		for member in 20:
 			if c.active(member): team+=1
 		if team>4: info=str(team)+" species earning   •   4 at the nest"
 	if ember>0: info="Sun bloom   3×   "+str(ceili(ember))+"s"
@@ -890,6 +1078,7 @@ func _draw():
 	if bloom>0: info="Gold bloom   •   8× taps    "+str(ceili(bloom))+"s"
 	if flies.size() and flies[0][2]: info="Meteor shower   •   "+str(chain)+"/6"
 	if charge>=1: info="Release for "+str(c.slam_power())+"×!"
+	if int(clock)%16<3 and tip_time<=0: info=["Jungle","Ancient swamp","Frozen wilds","Volcanic wastes","Meteor storm","Glow forest"][c.eras%6]+"   •   Egg "+str(c.egg+1)
 	if boss>0: info="Hit the egg!   Swipe for 8 damage"
 	for a in debris:
 		draw_set_transform(a[0],a[2])

@@ -1,0 +1,201 @@
+extends "res://camp.gd"
+const REGIONS=["Fern valley","Blackwater","Stone ridge","Ash caldera","Meteor crater"]
+const FOES=[14,16,17,10,19]
+const HAZARDS=["Horn charge","Toxic mist","Rockslide","Lava surge","Double impact"]
+const HUES=["367351","24605c","53687c","943a30","60365f"]
+var hunt=""
+var area=0
+var pack=[]
+var timer=0.
+var stamina=100.
+var vitality=100.
+var enemy=0.
+var armor=[]
+var incoming=0.
+var dodge=0.
+var poison=0.
+var bleed=0.
+var volley=0.
+var frenzy_hit=0.
+var flash=0.
+var aim=0
+var result=""
+var rewards=""
+var round_id=0
+const PARTS=["Horns","Armor","Tail"]
+func squad(c):
+	pack.clear()
+	for i in range(19,-1,-1):
+		if c.active(i) and pack.size()<3: pack.append(i)
+func begin_hunt(c):
+	if pack.is_empty() or area>c.lands: return
+	hunt="fight"
+	timer=55.
+	enemy=140.+area*85
+	vitality=100.+minf(60,c.scales*2)
+	stamina=100.
+	armor=[3,4,3]
+	incoming=4.
+	volley=.5
+	dodge=0.
+	flash=0.
+	bleed=0.
+	poison=0.
+	round_id=0
+	frenzy_hit=0.
+	aim=0
+	print("HUNT_STARTED")
+func finish(c,won):
+	hunt="result"
+	result="Trail lost"
+	rewards="Return with a stronger pack"
+	if not won: return
+	var first=area==c.lands
+	if first: c.lands+=1
+	c.meat+=area+1
+	c.scales+=1
+	c.dig(area%3,1)
+	var bonus=ceilf((c.rate(false)+c.tap())*(20+area*8))
+	c.gain(bonus)
+	result="Territory claimed" if first else "Hunt complete"
+	rewards="+"+str(area+1)+" meat   +1 scale   +1 fossil"
+	if area==4:
+		c.legend=true
+		rewards="Eclipse skin earned   •   "+c.roll()
+	elif first: c.shards+=2
+	c.save_game()
+	print("HUNT_WON")
+func hunting_step(c,dt):
+	if hunt!="fight": return
+	timer-=dt
+	flash-=dt
+	dodge-=dt
+	volley-=dt
+	frenzy_hit-=dt
+	bleed-=dt
+	poison-=dt
+	incoming-=dt
+	stamina=minf(100.,stamina+dt*(6 if poison>0 else 13))
+	if bleed>0: enemy-=dt*4.
+	if volley<=0:
+		volley=.95 if not pack.has(4) else .72
+		for i in pack:
+			var hit=1.6+i*.16+c.stage(i)*.6
+			if i in [9,19]: hit*=1.45
+			if i in [8,15]: bleed=2.
+			if i==5 and round_id%2==0: hit*=1.6
+			enemy-=hit*(1.+c.meat*.01)*(1.55 if armor[1]==0 else 1.)
+	if incoming<=0:
+		if dodge<=0:
+			var harm=(17+area*2)*(1. if armor[0]>0 else .62)
+			if pack.has(3) or pack.has(16): harm*=.68
+			if area==1: poison=3.
+			if area==2: stamina=maxf(0,stamina-20)
+			if area==3: harm+=6
+			vitality-=harm
+			flash=.28
+		round_id+=1
+		incoming=(1.34 if area==4 and round_id%2 else 4.1-area*.27)+(1.1 if armor[2]==0 else 0.)
+	if enemy<=0: finish(c,true)
+	elif timer<=0 or vitality<=0: finish(c,false)
+func weak(i):
+	return Vector2([177,366,565][i],438+[-6,-75,18][i]+sin(clock*3)*6)
+func hunt_touch(c,p):
+	if p.y<110:
+		hunt="map" if hunt!="map" else ""
+		return
+	match hunt:
+		"map":
+			if p.y>=254 and p.y<1054:
+				var z=int((p.y-254)/160)
+				if z<=c.lands:
+					area=z
+					squad(c)
+					hunt="pack"
+		"pack":
+			if p.y>=290 and p.y<970 and p.x>=20 and p.x<700:
+				var i=int((p.y-290)/136)*4+int((p.x-20)/170)
+				if not c.active(i): return
+				if pack.has(i): pack.erase(i)
+				elif pack.size()<3: pack.append(i)
+				else:
+					pack.pop_front()
+					pack.append(i)
+			elif p.y>=1110: begin_hunt(c)
+		"fight":
+			if p.y>1035:
+				if p.x<360 and stamina>=17:
+					dodge=.88
+					stamina-=17
+				elif p.x>=360 and stamina>=40 and frenzy_hit<=0:
+					enemy-=15+4*pack.size()
+					bleed=4.
+					stamina-=40
+					frenzy_hit=5.
+			else:
+				for i in 3:
+					if p.distance_to(weak(i))<80 and stamina>=5:
+						stamina-=5
+						enemy-=6 if aim==i else 2
+						armor[i]=maxi(0,armor[i]-1)
+						aim=(i+1)%3
+						break
+		"result": hunt="map"
+func hunt_draw(c):
+	draw_rect(Rect2(0,0,720,1280),Color("0c2b31"))
+	box(22,28,142,67,24,Color("22474c"))
+	label(22,72,"‹ Nest" if hunt=="map" else "‹ Map",25,WHITE,142)
+	label(180,73,"Hunting grounds",36)
+	match hunt:
+		"map":
+			label(0,159,"Territories   "+str(c.lands)+" / 5",34,GOLD,720)
+			label(0,209,"Meat +"+str(c.meat)+"% crew   •   Scales +"+str(mini(60,c.scales*2))+" HP",23,MINT,720)
+			for i in 5:
+				var y=254+i*160
+				box(26,y,668,145,27,Color(HUES[i]) if i<=c.lands else Color("203c42"))
+				dino(FOES[i],Vector2(122,y+83),.73 if i==2 else 1.,1,0.,i==4)
+				label(236,y+48,REGIONS[i],31)
+				label(236,y+87,c.NAMES[FOES[i]]+"   /   "+HAZARDS[i],19,WHITE)
+				label(236,y+122,["+4","+25","+150","+1K","+7K"][i]+" DNA/s" if i<c.lands else ("Hunt   ›" if i==c.lands else "Locked"),22,GOLD)
+			label(0,1121,"Break defenses and dodge the warning.",24,WHITE,720)
+			label(0,1166,"Captured lands keep earning offline.",23,MINT,720)
+		"pack":
+			label(0,171,REGIONS[area],38,GOLD,720)
+			label(0,229,"Choose up to 3 owned species   •   "+str(pack.size())+"/3",24,WHITE,720)
+			for i in 20:
+				var x=20+(i%4)*170
+				var y=290+int(i/4.)*136
+				box(x,y,162,127,17,Color("39786b") if pack.has(i) else Color("1b4548"))
+				if c.active(i): dino(i,Vector2(x+78,y+58),.7,1)
+				else: label(x,y+64,"Locked",20,Color("82a5a2"),162)
+				label(x,y+110,c.NAMES[i],13 if c.NAMES[i].length()>14 else 17,GOLD if pack.has(i) else WHITE,162)
+			label(0,1032,"Yellow target = critical   •   Red warning = dodge",23,MINT,720)
+			box(40,1110,640,112,30,GOLD)
+			label(40,1178,"Start hunt" if pack.size() else "Recruit a dinosaur first",32,INK,640)
+		"fight":
+			box(18,138,684,690,36,Color(HUES[area]))
+			label(0,201,c.NAMES[FOES[area]]+"   •   "+str(ceili(timer))+"s",33,WHITE,720)
+			label(0,250,"Target   "+str(ceili(enemy))+" HP",25,GOLD,720)
+			dino(FOES[area],Vector2(369,455),3.1,-1,1. if incoming<.26 else 0.,area==4)
+			for i in 3:
+				var p=weak(i)
+				draw_circle(p,48,GOLD if aim==i else INK)
+				label(p.x-55,p.y+9,str(armor[i]) if armor[i]>0 else "×",30,INK if aim==i else WHITE,110)
+				label(p.x-70,570,PARTS[i] if armor[i] else "Broken",23,WHITE,140)
+			if incoming<1.1: box(44,601,632,61,24,Color("b53632"))
+			label(0,642,"Evading!" if dodge>0 else (HAZARDS[area]+"   •   DODGE!" if incoming<1.1 else ("Bleeding" if bleed>0 else "Hit the gold target")),26,WHITE,720)
+			for j in pack.size(): dino(pack[j],Vector2(360+(j-(pack.size()-1)*.5)*202,750-44*maxf(0,dodge)),1.,1,maxf(0,volley-.52)*2)
+			label(0,898,"Pack   "+str(ceili(vitality))+" HP",29,WHITE,720)
+			box(60,941,600,24,10,Color("345357"))
+			if stamina>1: box(60,941,stamina*6,24,10,MINT)
+			label(0,1008,"Stamina   "+str(int(stamina)),21,MINT,720)
+			for j in 2:
+				box(24+j*348,1050,324,155,28,GOLD if not j else MINT)
+				label(24+j*348,1121,"Dodge" if not j else "Pack rush",32,INK,324)
+				label(24+j*348,1164,"17 stamina" if not j else ("40 stamina" if frenzy_hit<=0 else str(ceili(frenzy_hit))+"s"),24,INK,324)
+			if flash>0: draw_rect(Rect2(0,0,720,1280),Color(1,.2,.1,flash))
+		"result":
+			dino(FOES[area],Vector2(350,425),2.6,-1,0.,true)
+			label(0,656,result,45,GOLD,720)
+			label(0,752,rewards,23,WHITE,720)
+			label(0,1050,"Tap to return to the map",26,MINT,720)

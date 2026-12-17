@@ -1,4 +1,4 @@
-# Amber Nest 0.5
+# Amber Nest 0.6
 Portrait Godot 4.4.1 idle game by Петър Николов. Open game/project.godot. Hold the egg to slam, tap amber cracks for crew attacks, feed helpers and merge groups of ten. Offline earnings cover up to eight hours at base production.
 
 ## Endless progression
@@ -35,3 +35,8 @@ The Camp button opens the museum, expeditions, artifacts, egg mutations and hidd
 This debug package uses a new application ID for 0.5 and a separate save.
 
 Wilds and Eclipse add 18 permanent nodes after Ancients. The tree now has 36 skills across four chapters.
+
+## 0.6
+Hunt replaces Hatchery. Select a region and up to three owned species. Tap weak points and time evasions. Horns affect damage, armor reduces automatic attacks and breaking the tail delays enemy moves. Territory income persists through ascension. Meat boosts nest output and scales boost hunt HP. The final hunt awards an eclipse skin. Ankyloraptor is a fictional hybrid.
+
+Tap a portrait for evolution and stats. Select quantity on the right, then hold a buy button for three seconds to repeat. In Upgrades, open Keepsakes & saves to copy or import a version 6 save code. Save the code outside the game before uninstalling. Version 0.5 cannot export. This APK installs separately.

@@ -78,7 +78,9 @@ func test():
 	g.touch(Vector2(530,715),0)
 	g._process(1.6)
 	assert(c.skills[8] and c.shards>=1 and c.count[0]==0 and c.dna==0 and c.rare==check.rare)
-	g.touch(Vector2(500,1010),0)
+	g.touch(Vector2(550,1140),0)
+	g.touch(Vector2(500,310),0)
+	g.touch(Vector2(70,50),0)
 	assert(c.relic[0]==1)
 	var b=g.Colony.new()
 	b.gain(49999)
@@ -114,7 +116,7 @@ func test():
 	g.c.muted=true
 	g.c.gain(1e9)
 	g.tab=0
-	g.touch(Vector2(355,820),0)
+	g.touch(Vector2(215,820),0)
 	assert(g.roster==1)
 	for j in 5:
 		g.touch(Vector2(560,893+j*84),0)
@@ -162,7 +164,7 @@ func test():
 	g.c.muted=true
 	g.c.gain(1e12)
 	g.tab=0
-	g.touch(Vector2(607,820),0)
+	g.touch(Vector2(373,820),0)
 	assert(g.roster==2)
 	for j in 5:
 		g.touch(Vector2(560,893+j*84),0)
@@ -239,9 +241,59 @@ func test():
 	g.touch(Vector2(640,750),0)
 	g.touch(Vector2(630,150),0)
 	assert(g.chapter==3)
+	g.scroll_y=210
 	g.touch(g.map_point(35),0)
 	assert(g.chosen==35)
 	print("WILDS_PASS")
+	g.exit_map()
+	g.tab=0
+	g.c=g.Colony.new()
+	g.c.muted=true
+	g.c.gain(1e17)
+	g.touch(Vector2(499,817),0)
+	assert(g.roster==3)
+	for j in 5:
+		g.touch(Vector2(600,891+j*84),0)
+		assert(g.c.active(j+15))
+	g.repeat_buy(2.99)
+	assert(g.c.count[19]==1)
+	g.repeat_buy(.02)
+	assert(g.c.count[19]==2)
+	var up=InputEventScreenTouch.new()
+	up.pressed=false
+	up.index=0
+	g._input(up)
+	g.repeat_buy(3.)
+	assert(g.c.count[19]==2)
+	g.bulk=1
+	assert(g.batch(0,0)==10)
+	g.bulk=2
+	assert(g.batch(1,0)==100)
+	g.bulk=3
+	assert(g.batch(1,1)>1 and g.c.dna<g.c.cost(1))
+	g.c.gain(1e15)
+	g.c.wear=0
+	g.shell_hit(35)
+	assert(g.c.egg==0 and g.c.wear==35)
+	g.shell_hit(1)
+	assert(g.c.egg==1 and g.c.wear==0 and g.c.hardness()>36)
+	for zone in 5:
+		g.area=zone
+		g.squad(g.c)
+		g.begin_hunt(g.c)
+		assert(g.hunt=="fight" and g.pack.size()==3)
+		for frame in 550:
+			if g.hunt!="fight": break
+			if g.incoming<.3 and g.dodge<=0: g.hunt_touch(g.c,Vector2(120,1160))
+			elif frame%5==0: g.hunt_touch(g.c,g.weak(g.aim))
+			g.hunting_step(g.c,.1)
+		assert(g.c.lands==zone+1)
+	assert(g.c.legend and g.c.land_income()>0)
+	var other=g.Colony.new()
+	var code=g.c.pack_save()
+	assert(other.unpack_save(code) and other.egg==1 and other.lands==5 and other.count==g.c.count)
+	assert(not other.unpack_save(code+"X"))
+	print("HUNT_SAVE_PASS")
 	g.queue_free()
 	await process_frame
 	print("NEST_PASS")

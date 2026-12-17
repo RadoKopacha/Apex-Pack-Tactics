@@ -5,7 +5,7 @@ adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell wm size 720x1280
 adb shell wm density 280
 adb logcat -c
-adb shell monkey -p com.petarnikolov.ambernest.calls -c android.intent.category.LAUNCHER 1
+adb shell monkey -p com.petarnikolov.ambernest.trails -c android.intent.category.LAUNCHER 1
 wait_for() {
   for i in $(seq 1 50); do
     if adb logcat -d | grep -q "$1"; then return 0; fi
@@ -25,10 +25,12 @@ adb shell input tap 360 380
 adb shell 'for i in $(seq 1 24); do input tap 360 380; done'
 adb shell input tap 600 891
 wait_for NEST_BUY
-adb shell input tap 350 820
+adb shell input tap 215 820
 wait_for NEST_ROSTER_1
-adb shell input tap 605 820
+adb shell input tap 367 820
 wait_for NEST_ROSTER_2
+adb shell input tap 499 820
+wait_for NEST_ROSTER_3
 adb shell input tap 483 60
 wait_for FIELD_CAMP
 adb shell input tap 211 160
@@ -42,6 +44,13 @@ adb shell input tap 270 746
 wait_for NEST_TAB_1
 adb shell input tap 450 746
 wait_for NEST_TAB_2
+adb shell input tap 359 331
+adb shell input tap 319 1160
+wait_for HUNT_STARTED
+sleep 1
+adb exec-out screencap -p > hunt.png
+adb shell input tap 65 65
+adb shell input tap 65 65
 for i in $(seq 1 9); do adb shell input swipe 360 380 360 380 1370; done
 adb shell input tap 653 58
 wait_for NEST_MENU
@@ -59,5 +68,5 @@ adb shell input tap 624 157
 adb exec-out screencap -p > skills.png
 adb shell input tap 60 66
 wait_for NEST_MAP_CLOSED
-adb shell pidof com.petarnikolov.ambernest.calls
+adb shell pidof com.petarnikolov.ambernest.trails
 if adb logcat -d | grep -E "SCRIPT ERROR|Fatal signal|FATAL EXCEPTION"; then exit 1; fi

@@ -1,9 +1,9 @@
 extends RefCounted
-const NAMES=["Compsognathus","Ankylosaurus","Pterosaur","Triceratops","Parasaurolophus","Velociraptor","Stegosaurus","Brachiosaurus","Spinosaurus","T. rex","Carnotaurus","Pachycephalosaurus","Dilophosaurus","Therizinosaurus","Styracosaurus"]
-const PRICES=[30,165,560,1700,5200,16000,64000,250000,1000000,4000000,14e6,48e6,170e6,640e6,2.4e9]
-const DELAY=[1.25,5.,3.,30.,6.,1.4,4.,7.,3.,5.,3.,4.,2.,3.,6.]
-const POWER=[1,38,51,1300,810,720,7400,49000,80000,510000,1e6,4e6,7e6,36e6,270e6]
-const TRAITS=["Quick headbutts","Heavy tail crits","Catches amber flies","Crew speed ×2","Builds frenzy","Leaping claw","Spiked tail swing","Towering stomp","Snapping jaws","Crushing bite","Horn rush","Dome smash","Crest dash","Scythe swipe","Frill charge"]
+const NAMES=["Compsognathus","Ankylosaurus","Pterosaur","Triceratops","Parasaurolophus","Velociraptor","Stegosaurus","Brachiosaurus","Spinosaurus","T. rex","Carnotaurus","Pachycephalosaurus","Dilophosaurus","Therizinosaurus","Styracosaurus","Allosaurus","Ankyloraptor","Diplodocus","Deinocheirus","Giganotosaurus"]
+const PRICES=[30,165,560,1700,5200,16000,64000,250000,1000000,4000000,14e6,48e6,170e6,640e6,2.4e9,9e9,34e9,130e9,500e9,2e12]
+const DELAY=[1.25,5.,3.,30.,6.,1.4,4.,7.,3.,5.,3.,4.,2.,3.,6.,3.,5.,4.,3.,6.]
+const POWER=[1,38,51,1300,810,720,7400,49000,80000,510000,1e6,4e6,7e6,36e6,270e6,520e6,3100e6,9e9,27e9,195e9]
+const TRAITS=["Quick headbutts","Heavy tail crits","Catches amber flies","Crew speed ×2","Builds frenzy","Leaping claw","Spiked tail swing","Towering stomp","Snapping jaws","Crushing bite","Horn rush","Dome smash","Crest dash","Scythe swipe","Frill charge","Bleeding bite","Armored pounce","Whip tail","Giant claws","Titan bite"]
 const GENES=["Strong claws","Prime cuts","Amber focus"]
 const RELICS=["Auto tap","Amber lure","Wild plumage"]
 const RARE=["Suncrest","Moonwing","Starhorn"]
@@ -18,8 +18,8 @@ func learn(i):
 	return true
 var dna=0.
 var total=0.
-var count=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-var alpha=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+var count=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+var alpha=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
 var gene=[0,0,0]
 var rare=[0,0,0]
 var relic=[0,0,0]
@@ -58,8 +58,8 @@ func progress():
 var tool_id=0
 var power=0
 var muted=false
-var phase=[0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.]
-var mood=[0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.]
+var phase=[0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0,0,0,0,0]
+var mood=[0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0,0,0,0,0]
 var aura=0.
 var rush=0.
 var frenzy=0
@@ -71,11 +71,11 @@ var earned=0.
 func price(i):
 	return ceilf(PRICES[i]*pow(1.15,owned(i)))
 func cost(i):
-	return ceilf([85,200,350][i]*pow([2.6,1.9,1.75][i],gene[i]))
+	return ceilf([110,260,440][i]*pow([2.6,1.9,1.75][i],gene[i]))
 func active(i):
 	return count[i]+alpha[i]>0
 func strength(i):
-	return (1+2*skills[34])*(1.+loot[1]*.01+skills[16]*.75+(.3 if mutation==2 else 0.))*(count[i]+alpha[i]*(25+15*skills[7]))*POWER[i]*pow(1.4,gene[1])*(1.+rare[1]*.2)*(1.+skills[1]*.3)*milestone(i)*multiplier()*pow(1.1,mastery[1])
+	return (1.+meat*.01)*(1+2*skills[34])*(1.+loot[1]*.01+skills[16]*.75+(.3 if mutation==2 else 0.))*(count[i]+alpha[i]*(25+15*skills[7]))*POWER[i]*pow(1.4,gene[1])*(1.+rare[1]*.2)*(1.+skills[1]*.3)*milestone(i)*multiplier()*pow(1.1,mastery[1])
 func tap():
 	return (1+2*skills[33])*(1.+loot[0]*.01+skills[15]*.75+(.5 if mutation==1 else 0.))*pow(2.,gene[0])*(1.+rare[0]*.25)*multiplier()*pow(1.1,mastery[0])
 func combo():
@@ -83,8 +83,8 @@ func combo():
 func speed(i):
 	return (1.+.2*skills[19])*(2+skills[22] if mood[i]>0 else 1)*(2 if aura>0 else 1)*(3 if rush>0 else 1)*(1.5 if burst>0 else 1)
 func rate(live=true):
-	var r=relic[0]*tap()
-	for i in 15: r+=strength(i)/DELAY[i]*(speed(i) if live else 1)
+	var r=relic[0]*tap()+land_income()
+	for i in 20: r+=strength(i)/DELAY[i]*(speed(i) if live else 1)
 	return r
 func gain(n):
 	dna+=n
@@ -115,6 +115,8 @@ func reset():
 	shards+=claim
 	prestige+=claim
 	eras+=1
+	egg=0
+	wear=0
 	dna=0.
 	power=0
 	total=0.
@@ -130,17 +132,17 @@ func reset():
 	frenzy=0
 func save_game():
 	var cfg=ConfigFile.new()
-	for k in ["dna","total","count","alpha","gene","rare","relic","shards","muted","tool_id","power","skills","lifetime","prestige","mastery","eras","bones","badges","loot","grades","mutation","wins","taps","trip","due","day","lead","music","since"]:
+	for k in FIELDS:
 		cfg.set_value("nest",k,get(k))
 	cfg.set_value("nest","time",Time.get_unix_time_from_system())
 	cfg.save("user://nest.cfg")
 func restore():
 	var cfg=ConfigFile.new()
 	if cfg.load("user://nest.cfg")!=OK: return
-	for k in ["dna","total","count","alpha","gene","rare","relic","shards","muted","tool_id","power","skills","lifetime","prestige","mastery","eras","bones","badges","loot","grades","mutation","wins","taps","trip","due","day","lead","music","since"]:
+	for k in FIELDS:
 		set(k,cfg.get_value("nest",k,get(k)))
-	while count.size()<15: count.append(0)
-	while alpha.size()<15: alpha.append(0)
+	while count.size()<20: count.append(0)
+	while alpha.size()<20: alpha.append(0)
 	while skills.size()<36: skills.append(0)
 	lifetime=maxf(lifetime,total)
 	away(Time.get_unix_time_from_system()-cfg.get_value("nest","time",0))
@@ -170,7 +172,7 @@ var day=-1
 var due=0
 func discover():
 	var n=0
-	for i in 15:
+	for i in 20:
 		if active(i): n+=1
 	var checks=[taps>=100,wins>0,bones.has(5),n>=10,eras>=3,lifetime>=1e9]
 	for j in 6:
@@ -198,7 +200,7 @@ func roll():
 	return "Spare "+FINDS[idx]+" traded for 1 shard"
 func depart(zone,now):
 	if trip>=0 or day==int(now/86400.): return false
-	for i in 15:
+	for i in 20:
 		if active(i):
 			lead=i
 			day=int(now/86400.)
@@ -232,3 +234,51 @@ func slam_power():
 	return 30 if skills[21] else (20 if skills[3] else (5 if early() else 10))
 func hatch_hits():
 	return 5 if skills[30] else (8 if skills[8] else 14)
+
+const FIELDS=["dna","total","count","alpha","gene","rare","relic","shards","muted","tool_id","power","skills","lifetime","prestige","mastery","eras","bones","badges","loot","grades","mutation","wins","taps","trip","due","day","lead","music","since","egg","wear","lands","meat","scales","legend"]
+var egg=0
+var wear=0
+var lands=0
+var meat=0
+var scales=0
+var legend=false
+func hardness():
+	return 36+egg*9+eras*3
+func land_income():
+	return [0.,4.,29.,179.,1179.,8179.][lands]*multiplier()
+func stage(i):
+	return int(owned(i)>=10)+int(owned(i)>=25)+int(owned(i)>=50)
+func pack_save():
+	var obj={}
+	for k in FIELDS: obj[k]=get(k)
+	var raw=JSON.stringify(obj)
+	return "NEST6."+raw.sha256_text().left(16)+"."+Marshalls.utf8_to_base64(raw)
+func unpack_save(code):
+	if code.length()>26000: return false
+	var pieces=code.strip_edges().split(".")
+	if pieces.size()!=3 or pieces[0]!="NEST6": return false
+	var raw=Marshalls.base64_to_utf8(pieces[2])
+	if raw.sha256_text().left(16)!=pieces[1]: return false
+	var obj=JSON.parse_string(raw)
+	if not obj is Dictionary: return false
+	var limits={"lands":5,"mutation":4,"power":8,"tool_id":2,"trip":2,"lead":19,"skills":1,"relic":1,"grades":4,"bones":5,"gene":900,"mastery":1000,"alpha":420,"count":4200}
+	for k in FIELDS:
+		if not obj.has(k): return false
+		var v=obj[k]
+		var orig=get(k)
+		if orig is Array and (not v is Array or v.size()!=orig.size()): return false
+		var values=v if orig is Array else [v]
+		for idx in values.size():
+			var x=values[idx]
+			var ref=orig[idx] if orig is Array else orig
+			if ref is bool:
+				if not x is bool: return false
+			else:
+				if not (x is float or x is int) or not is_finite(x) or x<(-1 if k in ["lead","trip","day"] else 0) or x>limits.get(k,1e280): return false
+				if ref is int:
+					if x!=floor(x) or x>9e18: return false
+					values[idx]=int(x)
+		obj[k]=values if orig is Array else values[0]
+	if obj.trip>=0 and obj.lead<0: return false
+	for k in FIELDS: set(k,obj[k])
+	return true

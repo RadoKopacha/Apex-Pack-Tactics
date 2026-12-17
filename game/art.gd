@@ -29,24 +29,26 @@ func limb(a,b,r,c):
 	draw_circle(b,r,c)
 var era_tint=0
 func evolved(i):
-	var dye=Color(["94df38","ff9255","44e6ec","c6a6ff","ff689b","00cea1","cbdf5c","66aaff","ffbb34","e85737","ff576e","f6db86","4fde78","9593fa","ed8af2"][i])
+	var dye=Color(["94df38","ff9255","44e6ec","c6a6ff","ff689b","00cea1","cbdf5c","66aaff","ffbb34","e85737","ff576e","f6db86","4fde78","9593fa","ed8af2","ffba55","7297ff","c5df5a","57e4b7","dd609f"][i])
 	return Color.from_hsv(fposmod(dye.h+maxi(0,era_tint-1)*.067,1.),dye.s,dye.v)
 func dino(i,p,k,dir,act=0.,king=false,neon=false,wind=0.):
 	var species=i
-	if i>=10: i=[9,0,5,4,3][i-10]
-	var base=Color(["70c963","db7948","41bcdc","a081d1","f16b52","50b4ae","85ad5d","76acd2","df8651","b85849","cc643a","bf9a5c","69a769","649bb9","c276a5"][species]) if not neon else evolved(species)
+	if i>=10: i=[9,0,5,4,3,5,1,7,4,9][i-10]
+	var base=Color(["70c963","db7948","41bcdc","a081d1","f16b52","50b4ae","85ad5d","76acd2","df8651","b85849","cc643a","bf9a5c","69a769","649bb9","c276a5","ed9a36","596eb2","94bf52","239f8e","a84376"][species]) if not neon else evolved(species)
 	if neon: base=base.lightened(.08)
 	elif era_tint>0: base=evolved(species)
 	var shade=base.darkened(.42)
 	var light=base.lightened(.32)
 	var belly=Color("ffe3a1")
 	var t=clock*8+p.x*.018
-	var step=sin(t)
+	var step=sin(t+act*PI)
+	var breath=sin(clock*2.7+species)*.025
 	var heavy=i in [1,3,6,7]
 	var flying=i==2
 	var tilt=[-.34,.06,.22,-.13,-.39,-.56,.18,-.12,.24,.31][i]*act+wind*.18
-	draw_set_transform(p+Vector2(0,wind*8+step*1.6),dir*tilt,Vector2(k*dir,k*(1.-wind*.12)))
-	var tail=Vector2(-74,-7+step*6)
+	draw_set_transform(p+Vector2(0,wind*8+step*1.6),dir*tilt,Vector2(k*dir*(1.-breath*.4),k*(1.+breath-wind*.14+act*.055)))
+	var tail=Vector2(-74,-7+step*6+sin(clock*3+species)*5)
+	if species==17: tail=Vector2(-124,-22+step*14-32*act)
 	if i==1:
 		tail=Vector2(-69+wind*39-act*12,-6-54*act+wind*26)
 		limb(Vector2(-26,0),tail,6,shade)
@@ -121,6 +123,9 @@ func dino(i,p,k,dir,act=0.,king=false,neon=false,wind=0.):
 			var high=30+12*sin(j*PI/10.)-absf(x)*.44
 			poly([q,q+Vector2(0,-high),q+Vector2(7,-high-1),q+Vector2(7,0)],Color("a33229") if j%2 else Color("ffbc50"))
 	var head=Vector2(38,[-23,-5,-16,-11,-32,-26,-4,-74,-22,-25][i]+sin(t*.6)*2)
+	head+=Vector2(act*9,sin(t*.4)*2+act*4)
+	if species==17: head=Vector2(70,-38+step*4)
+	if species==18: oval(Vector2(-9,-12),31,24,base)
 	if i==7:
 		head.x+=act*14
 		limb(Vector2(16,-5),head,12,base)
@@ -141,7 +146,7 @@ func dino(i,p,k,dir,act=0.,king=false,neon=false,wind=0.):
 			draw_circle(pt,10,shade)
 			draw_circle(pt,6,light)
 		oval(head-Vector2(9,4),20,25,base)
-	if i==4 or flying:
+	if (i==4 and species==4) or flying:
 		var end=head+Vector2(-39,-17 if flying else -22)
 		limb(head-Vector2(5,9),end,6,shade)
 		limb(head-Vector2(6,12),end-Vector2(0,3),3,GOLD)
@@ -160,9 +165,25 @@ func dino(i,p,k,dir,act=0.,king=false,neon=false,wind=0.):
 		for x in [-10,4,23]:
 			var q=head+Vector2(x,-9)
 			poly([q-Vector2(5,0),q+Vector2(18,-24 if x<20 else -13),q+Vector2(7,1)],WHITE)
-	if i==5:
+	if species==5:
 		for j in 4: limb(head-Vector2(6+j*3,9),head-Vector2(22+j*4,23-j*4),3,shade)
 	match species:
+		15:
+			limb(head+Vector2(-5,-17),head+Vector2(12,-23),5,Color("d74023"))
+			for j in 6: poly([Vector2(-37+j*9,-10),Vector2(-33+j*9,-24),Vector2(-28+j*9,-12)],shade)
+		16:
+			for j in 5: oval(Vector2(j*13-27,-9),8,9,light)
+			limb(head+Vector2(5,-9),head+Vector2(28,-18),3,GOLD)
+		17:
+			for j in 7: draw_circle(Vector2(-28+j*9,-21),3,GOLD)
+		18:
+			limb(head,head+Vector2(40,5),7,GOLD)
+			limb(Vector2(15,-7),Vector2(38,25),7,shade)
+			for j in 3: limb(Vector2(38,22+j*4),Vector2(55,20+j*6),2,WHITE)
+		19:
+			limb(head+Vector2(9,-3),head+Vector2(48,0),10,base)
+			limb(head+Vector2(-17,-18),head+Vector2(39,-11),4,shade)
+			for j in 5: limb(Vector2(-33+j*10,-14),Vector2(-21+j*10,3),3,belly)
 		10:
 			for x in [-12,8]:
 				poly([head+Vector2(x,-16),head+Vector2(x-8,-36),head+Vector2(x+10,-16)],WHITE)
@@ -194,6 +215,7 @@ func dino(i,p,k,dir,act=0.,king=false,neon=false,wind=0.):
 	draw_set_transform(Vector2.ZERO)
 func valley(stage):
 	var sky=[["218e96","ffec99"],["813f56","ffac52"],["382856","ef7890"]][stage]
+	if era_tint>0: sky=[["218e96","ffec99"],["285448","bcc87e"],["456ea8","e4fcff"],["702131","ff962d"],["332146","fb7075"],["141b53","307779"]][era_tint%6]
 	for i in 64: draw_rect(Rect2(0,i*11,720,12),Color(sky[0]).lerp(Color(sky[1]),i/54.))
 	draw_circle(Vector2(544,218),82,Color("ffefaf66"))
 	draw_circle(Vector2(544,218),63,WHITE)
@@ -248,6 +270,23 @@ func emblem(i,p,size,angle):
 			oval(q,9,16,MINT)
 			poly([q+Vector2(-5,-12),q+Vector2(0,-25),q+Vector2(5,-12)],WHITE)
 	draw_set_transform(Vector2.ZERO)
+func landscape():
+	var biome=era_tint%6
+	if not biome: return
+	draw_rect(Rect2(0,0,720,704),[Color.TRANSPARENT,Color("335c2780"),Color("bbecff95"),Color("ed481944"),Color("82355177"),Color("061349a8")][biome])
+	for i in 30:
+		var x=(i*167)%720
+		var y=fmod(i*81+clock*35,650)
+		match biome:
+			1:
+				if i<10: limb(Vector2(x,0),Vector2(x+sin(clock+i)*14,130+i*19),4,Color("264833"))
+				oval(Vector2(x,535+i%5*21),26,5,Color("548864"))
+			2: draw_circle(Vector2(x,y),2+i%4,Color.WHITE)
+			3: star(Vector2(x,650-y),6,GOLD)
+			4: limb(Vector2(x,y),Vector2(x+30,y-50),2,Color.CORAL)
+			5:
+				draw_circle(Vector2(x,y),9,Color("65ffe839"))
+				star(Vector2(x,y),5,MINT)
 func shell(center,angle,pulse,heat,charge,stage,fracture,mutation=0):
 	var gem=JEWELS[stage] if not mutation else Color(["ffffff","30fcd0","ff5726","9fdfff","d68eff"][mutation])
 	oval(center+Vector2(0,165),128,17,Color("39261d68"))
@@ -271,18 +310,19 @@ func shell(center,angle,pulse,heat,charge,stage,fracture,mutation=0):
 		var v=Vector2.from_angle(j*2.4)*Vector2(88,121)*(.65+.33*sin(j*4.1))
 		if v.length()>66: oval(v,2+j%6,2+j%4,Color("9853315a"))
 	for d in [-1,1]:
-		for j in 4:
-			var p=Vector2((48+j*16)*d,102-j*13)
+		for j in 3+era_tint%3:
+			var p=Vector2((43+j*14)*d,102-j*13+sin(era_tint+j)*6)
 			poly([p+Vector2(0,-14),p+Vector2(9,0),p+Vector2(0,13),p-Vector2(9,0)],Color("79472e"))
 			star(p,9,gem)
-	for j in 6:
-		var a=j*TAU/6-.55
+	for j in mini(6,ceili(fracture*6)):
+		var a=j*2.4-.55+era_tint*.71
 		var pts=PackedVector2Array()
-		for q in 6:
+		for q in mini(6,3+int(fracture*5)):
 			var dir=Vector2.from_angle(a+(.08 if q%2 else -.05))
 			pts.append(dir*Vector2(1.,1.23)*(52+q*12))
-		draw_polyline(pts,Color("87502f"),6,true)
-		if fracture*6>=j+1:
+		draw_polyline(pts,Color("512d25"),4+fracture*6,true)
+		if fracture>.45: draw_polyline(PackedVector2Array([pts[2],pts[2]+Vector2.from_angle(a+1.1)*27,pts[2]+Vector2.from_angle(a+.8)*39]),Color("693722"),4,true)
+		if fracture>.3:
 			draw_polyline(pts,Color(gem,.38),12,true)
 			draw_polyline(pts,WHITE,3,true)
 			star(pts[3],7+3*sin(clock*5+j),gem)
