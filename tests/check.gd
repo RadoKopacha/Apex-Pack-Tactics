@@ -10,7 +10,8 @@ func test():
 	c.muted=true
 	g.modal=""
 	g.crack(g.E,true)
-	assert(c.dna==10)
+	assert(c.dna==5 and not c.buy(0))
+	c.gain(23)
 	g.crack(g.E,false)
 	g.crack(g.E,false)
 	g.touch(Vector2(580,890),0)
@@ -20,8 +21,8 @@ func test():
 	g.cracks=-1.
 	g.spot=g.E
 	g.crack(g.E,false)
-	assert(c.dna==7 and c.burst>0)
-	for i in 16: g.crack(g.E,false)
+	assert(c.dna==5 and c.burst>0)
+	for i in 34: g.crack(g.E,false)
 	assert(c.combo()==4)
 	c.gain(100000)
 	for i in 9: assert(c.buy(0))
@@ -91,10 +92,10 @@ func test():
 	b.reset()
 	assert(b.prestige==2 and b.shards==2 and b.reward()==0)
 	b.skills.fill(1)
-	assert(b.rank(0) and b.shards==1 and is_equal_approx(b.tap(),1.122*1.75))
+	assert(b.rank(0) and b.shards==1 and is_equal_approx(b.tap(),1.122*1.75*6))
 	b.gain(10000000)
 	for i in 25: assert(b.buy(0))
-	assert(b.milestone(0)==2 and b.price(0)==ceilf(12*pow(1.15,25)))
+	assert(b.milestone(0)==2 and b.price(0)==ceilf(30*pow(1.15,25)))
 	var p=b.price(0)
 	assert(b.merge(0) and b.price(0)==p and b.milestone(0)==2)
 	b.save_game()
@@ -147,7 +148,7 @@ func test():
 		e.pressed=false
 		g._input(e)
 		assert(g.c.power==0 and g.c.dna>init and g.last_tool==j)
-		if j==0: assert(g.c.dna-init==32*g.c.combo())
+		if j==0: assert(g.c.dna-init==7*g.c.combo())
 		if j==1: assert(g.ember==9.)
 	g.impact=8.
 	g._process(.1)
@@ -197,11 +198,50 @@ func test():
 		post.gain(1e14)
 		post.reset()
 	assert(post.eras==5 and post.fuse(post.grades.find(post.grades.max())))
-	post.gain(12)
+	post.gain(30)
 	assert(post.buy(0))
 	var tomorrow=g.now()+86400
 	assert(post.depart(1,tomorrow) and post.due==tomorrow+1800)
 	print("CAMP_PASS")
+	g.page=-1
+	g.c=g.Colony.new()
+	g.c.muted=true
+	g.c.gain(2e12)
+	for j in 36: assert(g.c.learn(j))
+	g.c.count.fill(1)
+	g.c.mood.fill(60.)
+	g.c.aura=60.
+	g.c.burst=60.
+	g.c.rush=60.
+	g.roster=0
+	g.rotate_crew(true)
+	g.motion.clear()
+	g.anim.fill(0.)
+	g.c.phase.fill(0.)
+	g.wait=100.
+	var rest=0
+	var lunges=0
+	var prev=0.
+	var before_hits=g.c.dna
+	for frame in 240:
+		g._process(1./60.)
+		if g.anim[0]==0: rest+=1
+		if g.anim[0]>.95 and prev<=.95: lunges+=1
+		prev=g.anim[0]
+		assert(g.crew.size()==4)
+	assert(rest>50 and lunges>=5 and lunges<=8 and g.c.dna>before_hits)
+	assert(g.c.phase[0]<1.)
+	print("ANIMATION_PASS ",rest," restful frames, ",lunges," lunges")
+	var colors=[]
+	for j in 15:
+		assert(not colors.has(g.evolved(j)))
+		colors.append(g.evolved(j))
+	g.touch(Vector2(640,750),0)
+	g.touch(Vector2(630,150),0)
+	assert(g.chapter==3)
+	g.touch(g.map_point(35),0)
+	assert(g.chosen==35)
+	print("WILDS_PASS")
 	g.queue_free()
 	await process_frame
 	print("NEST_PASS")

@@ -1,16 +1,16 @@
 extends RefCounted
 const NAMES=["Compsognathus","Ankylosaurus","Pterosaur","Triceratops","Parasaurolophus","Velociraptor","Stegosaurus","Brachiosaurus","Spinosaurus","T. rex","Carnotaurus","Pachycephalosaurus","Dilophosaurus","Therizinosaurus","Styracosaurus"]
-const PRICES=[12,95,360,1250,4000,16000,64000,250000,1000000,4000000,14e6,48e6,170e6,640e6,2.4e9]
+const PRICES=[30,165,560,1700,5200,16000,64000,250000,1000000,4000000,14e6,48e6,170e6,640e6,2.4e9]
 const DELAY=[1.25,5.,3.,30.,6.,1.4,4.,7.,3.,5.,3.,4.,2.,3.,6.]
 const POWER=[1,38,51,1300,810,720,7400,49000,80000,510000,1e6,4e6,7e6,36e6,270e6]
 const TRAITS=["Quick headbutts","Heavy tail crits","Catches amber flies","Crew speed ×2","Builds frenzy","Leaping claw","Spiked tail swing","Towering stomp","Snapping jaws","Crushing bite","Horn rush","Dome smash","Crest dash","Scythe swipe","Frill charge"]
 const GENES=["Strong claws","Prime cuts","Amber focus"]
-const RELICS=["Auto tap","Amber lure","Neon plumage"]
+const RELICS=["Auto tap","Amber lure","Wild plumage"]
 const RARE=["Suncrest","Moonwing","Starhorn"]
-const SKILLS=["Hot streak","Pack bond","Amber eyes","Hammer claw","War drums","Fire rain","Deep cracks","Alpha instinct","Swift hatch","Fault line","Deep sleep","Prospector","Double edge","Long feast","Lucky find","Aftershock","Migration","Starfall"]
-const PERKS=["Heat +50%","Crew +30%","Crit window +2s","Slam ×20","Stomp +5s","Meteor DNA ×3","Crit power ×2","Alpha ×40","Hatch in 8 taps","Boss hits +1","Offline +50%","Extra fossil","Relic DNA ×2","Mood +12s","Better loot","Tap +75%","Crew +75%","Boss shards ×2"]
-const COSTS=[60,180,360,1200,2400,3600,10000,18000,25000,75e3,160e3,230e3,600e3,1e6,4e6,20e6,80e6,200e6]
-var skills=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+const SKILLS=["Hot streak","Pack bond","Amber eyes","Hard shell","War drums","Fire rain","Deep cracks","Alpha instinct","Swift hatch","Fault line","Deep sleep","Prospector","Echo call","Long feast","Lucky find","Aftershock","Migration","Starfall","Warm shell","Quick feet","Scent trail","Hard beak","Rich diet","Long dusk","Nest song","Big lungs","Gem veins","Sharp eye","Stampede","Bright sky","Hatch song","Drumbeat","Star dust","Sun crest","Great herd","Deep time"]
+const PERKS=["Heat +50%","Crew +30%","Crit window +2s","Slam ×20","Stomp +5s","Meteor DNA ×3","Crit power ×2","Alpha ×40","Hatch in 8 taps","Boss hits +1","Offline +50%","Extra fossil","Call DNA ×2","Mood +12s","Better loot","Tap +75%","Crew +75%","Boss shards ×2","Heat holds +2s","Crew speed +20%","Treks 20% faster","Slam ×30","Meals ×3 speed","Offline cap 12h","Calls charge twice","Frenzy +25","+2 trek shards","Critical DNA ×2","Rush lasts +5s","Meteor DNA ×2","Hatch in 5 taps","Aura lasts +6s","Boss DNA ×2","Tap DNA ×3","Crew DNA ×3","All DNA ×2"]
+const COSTS=[60,180,360,1200,2400,3600,10000,18000,25000,75e3,160e3,230e3,600e3,1e6,4e6,20e6,80e6,200e6,350e6,500e6,750e6,1e9,1.5e9,2e9,3e9,5e9,8e9,12e9,20e9,30e9,45e9,65e9,90e9,120e9,160e9,250e9]
+var skills=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
 func learn(i):
 	if skills[i] or (i>=3 and not skills[i-3]) or dna<COSTS[i]: return false
 	dna-=COSTS[i]
@@ -31,7 +31,7 @@ const BASE=50000.
 func owned(i):
 	return count[i]+10*alpha[i]
 func multiplier():
-	return (1.+prestige*.01)*(1.+bones.count(5)*.25+badges.count(true)*.05)
+	return (1+skills[35])*(1.+prestige*.01)*(1.+bones.count(5)*.25+badges.count(true)*.05)
 func milestone(i):
 	return pow(2.,floor(owned(i)/25.))
 func rank_cost(i):
@@ -71,17 +71,17 @@ var earned=0.
 func price(i):
 	return ceilf(PRICES[i]*pow(1.15,owned(i)))
 func cost(i):
-	return ceilf([30,130,220][i]*pow([2.6,1.9,1.75][i],gene[i]))
+	return ceilf([85,200,350][i]*pow([2.6,1.9,1.75][i],gene[i]))
 func active(i):
 	return count[i]+alpha[i]>0
 func strength(i):
-	return (1.+loot[1]*.01+skills[16]*.75+(.3 if mutation==2 else 0.))*(count[i]+alpha[i]*(25+15*skills[7]))*POWER[i]*pow(1.4,gene[1])*(1.+rare[1]*.2)*(1.+skills[1]*.3)*milestone(i)*multiplier()*pow(1.1,mastery[1])
+	return (1+2*skills[34])*(1.+loot[1]*.01+skills[16]*.75+(.3 if mutation==2 else 0.))*(count[i]+alpha[i]*(25+15*skills[7]))*POWER[i]*pow(1.4,gene[1])*(1.+rare[1]*.2)*(1.+skills[1]*.3)*milestone(i)*multiplier()*pow(1.1,mastery[1])
 func tap():
-	return (1.+loot[0]*.01+skills[15]*.75+(.5 if mutation==1 else 0.))*pow(2.,gene[0])*(1.+rare[0]*.25)*multiplier()*pow(1.1,mastery[0])
+	return (1+2*skills[33])*(1.+loot[0]*.01+skills[15]*.75+(.5 if mutation==1 else 0.))*pow(2.,gene[0])*(1.+rare[0]*.25)*multiplier()*pow(1.1,mastery[0])
 func combo():
 	return 4 if heat>=.99 else (2 if heat>=.45 else 1)
 func speed(i):
-	return (2 if mood[i]>0 else 1)*(2 if aura>0 else 1)*(3 if rush>0 else 1)*(1.5 if burst>0 else 1)
+	return (1.+.2*skills[19])*(2+skills[22] if mood[i]>0 else 1)*(2 if aura>0 else 1)*(3 if rush>0 else 1)*(1.5 if burst>0 else 1)
 func rate(live=true):
 	var r=relic[0]*tap()
 	for i in 15: r+=strength(i)/DELAY[i]*(speed(i) if live else 1)
@@ -141,11 +141,11 @@ func restore():
 		set(k,cfg.get_value("nest",k,get(k)))
 	while count.size()<15: count.append(0)
 	while alpha.size()<15: alpha.append(0)
-	while skills.size()<18: skills.append(0)
+	while skills.size()<36: skills.append(0)
 	lifetime=maxf(lifetime,total)
 	away(Time.get_unix_time_from_system()-cfg.get_value("nest","time",0))
 func away(seconds):
-	earned=floor(rate(false)*clampf(seconds,0.,28800.)*(1.+skills[10]*.5+loot[2]*.01+(.6 if mutation==3 else 0.)))
+	earned=floor(rate(false)*clampf(seconds,0.,28800.+14400*skills[23])*(1.+skills[10]*.5+loot[2]*.01+(.6 if mutation==3 else 0.)))
 	gain(earned)
 
 const EGGS=["Fossil","Crystal","Volcanic","Frozen","Cosmic"]
@@ -203,13 +203,13 @@ func depart(zone,now):
 			lead=i
 			day=int(now/86400.)
 			trip=zone
-			due=now+([900,3600,14400][zone] if eras<3 else [450,1800,7200][zone])
+			due=now+int((1.-.2*skills[20])*([900,3600,14400][zone] if eras<3 else [450,1800,7200][zone]))
 			return true
 	return false
 func claim_trip(now):
 	if trip<0 or now<due: return ""
 	dig(trip,trip+1+skills[11])
-	shards+=2*(trip+1)
+	shards+=2*(trip+1)+2*skills[26]
 	trip=-1
 	lead=-1
 	return roll()
@@ -218,10 +218,17 @@ func victory():
 	var n=2 if mutation==4 else 1
 	shards+=n*2*(1+skills[17])
 	dig((wins-1)%3,n+skills[11])
-	gain((rate(false)*90+tap()*180)*n*(1.+loot[3]*.01))
+	gain((1+skills[32])*(rate(false)*90+tap()*180)*n*(1.+loot[3]*.01))
 	return roll()
 func fuse(i):
 	if eras<5 or grades[i]==0 or shards<5: return false
 	shards-=5
 	loot[i]+=5
 	return true
+
+func early():
+	return lifetime<500.
+func slam_power():
+	return 30 if skills[21] else (20 if skills[3] else (5 if early() else 10))
+func hatch_hits():
+	return 5 if skills[30] else (8 if skills[8] else 14)

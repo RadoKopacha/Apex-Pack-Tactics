@@ -27,10 +27,16 @@ func limb(a,b,r,c):
 	draw_line(a,b,c,r*2,true)
 	draw_circle(a,r,c)
 	draw_circle(b,r,c)
+var era_tint=0
+func evolved(i):
+	var dye=Color(["94df38","ff9255","44e6ec","c6a6ff","ff689b","00cea1","cbdf5c","66aaff","ffbb34","e85737","ff576e","f6db86","4fde78","9593fa","ed8af2"][i])
+	return Color.from_hsv(fposmod(dye.h+maxi(0,era_tint-1)*.067,1.),dye.s,dye.v)
 func dino(i,p,k,dir,act=0.,king=false,neon=false,wind=0.):
 	var species=i
 	if i>=10: i=[9,0,5,4,3][i-10]
-	var base=Color(["70c963","db7948","41bcdc","a081d1","f16b52","50b4ae","85ad5d","76acd2","df8651","b85849","cc643a","bf9a5c","69a769","649bb9","c276a5"][species]) if not neon else Color("4aefc5")
+	var base=Color(["70c963","db7948","41bcdc","a081d1","f16b52","50b4ae","85ad5d","76acd2","df8651","b85849","cc643a","bf9a5c","69a769","649bb9","c276a5"][species]) if not neon else evolved(species)
+	if neon: base=base.lightened(.08)
+	elif era_tint>0: base=evolved(species)
 	var shade=base.darkened(.42)
 	var light=base.lightened(.32)
 	var belly=Color("ffe3a1")
@@ -174,6 +180,8 @@ func dino(i,p,k,dir,act=0.,king=false,neon=false,wind=0.):
 			for j in 6:
 				var v=Vector2.from_angle(2.6+j*.42)
 				poly([head+v*24-v.orthogonal()*6,head+v*57,head+v*24+v.orthogonal()*6],belly)
+	if neon:
+		for m in 3: star(Vector2(-21+m*11,-5),4,GOLD)
 	var eye=head+Vector2(6,-4)
 	draw_circle(eye,8,WHITE)
 	draw_circle(eye+Vector2(2,0),5,INK)
@@ -219,25 +227,26 @@ func valley(stage):
 		var d=Vector2(sin(i)*33,-33-i%5*7)
 		poly([p-Vector2(10,0),p+d,p+Vector2(14,0)],Color(["245749","347860","133f3e"][i%3]))
 const JEWELS=[Color("39e4cc"),Color("ff854e"),Color("b1a1ff")]
-const TOOLS=["Storm axe","Ember blade","Ice hammer"]
-func weapon(i,p,size,angle):
+const CALLS=["Shell echo","Sun bloom","Herd call"]
+func emblem(i,p,size,angle):
 	draw_set_transform(p,angle,Vector2.ONE*size)
-	var col=[Color("ffcb51"),Color("ff804d"),Color("72dbff")][i]
-	limb(Vector2(0,-18),Vector2(0,39),6,Color("824830"))
-	for j in 4: limb(Vector2(-5,9+j*7),Vector2(5,12+j*7),2,GOLD)
 	if i==0:
-		poly([Vector2(-30,-41),Vector2(0,-26),Vector2(30,-41),Vector2(37,-16),Vector2(25,2),Vector2(0,-9),Vector2(-25,2),Vector2(-37,-16)],col)
-		for d in [-1,1]:
-			poly([Vector2(30*d,-41),Vector2(37*d,-16),Vector2(25*d,2),Vector2(29*d,-16)],WHITE)
-		star(Vector2(0,-20),14,WHITE)
+		for j in 3:
+			draw_arc(Vector2.ZERO,19+10*j,-1.2,1.2,22,GOLD,4,true)
+		oval(Vector2(-9,0),17,25,WHITE)
+		star(Vector2(-8,0),13,Color("d28536"))
 	elif i==1:
-		poly([Vector2(0,-58),Vector2(13,-32),Vector2(9,5),Vector2(-9,5),Vector2(-13,-32)],col)
-		poly([Vector2(0,-58),Vector2(0,4),Vector2(-10,-31)],WHITE)
-		limb(Vector2(-18,3),Vector2(18,3),4,GOLD)
+		for j in 8:
+			var v=Vector2.from_angle(j*PI/4.)
+			poly([v*14+v.orthogonal()*10,v*43,v*14-v.orthogonal()*10],Color("f27a39"))
+		draw_circle(Vector2.ZERO,21,GOLD)
+		star(Vector2.ZERO,16,WHITE)
 	else:
-		box(-35,-36,70,35,7,col)
-		for d in [-1,1]: box(d*28-6,-40,12,43,4,WHITE)
-		star(Vector2(0,-19),14,INK)
+		oval(Vector2(0,12),20,19,MINT)
+		for j in [-1,0,1]:
+			var q=Vector2(22*j,-16+abs(j)*9)
+			oval(q,9,16,MINT)
+			poly([q+Vector2(-5,-12),q+Vector2(0,-25),q+Vector2(5,-12)],WHITE)
 	draw_set_transform(Vector2.ZERO)
 func shell(center,angle,pulse,heat,charge,stage,fracture,mutation=0):
 	var gem=JEWELS[stage] if not mutation else Color(["ffffff","30fcd0","ff5726","9fdfff","d68eff"][mutation])

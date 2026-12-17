@@ -1,7 +1,56 @@
 extends "res://camp.gd"
 const Colony=preload("res://colony.gd")
 const E=Vector2(360,380)
-const POS=[Vector2(209,562),Vector2(608,518),Vector2(139,255),Vector2(111,367),Vector2(486,607),Vector2(133,619),Vector2(600,411),Vector2(88,522),Vector2(596,280),Vector2(343,588)]
+const POS=[Vector2(145,550),Vector2(570,550),Vector2(115,354),Vector2(605,354)]
+var crew=[]
+var rotate_time=0.
+var shift=0
+var motion={}
+var show_hit=0.
+
+func rotate_crew(force=false):
+	var ready=[]
+	for q in 15:
+		var i=(roster*5+q)%15
+		if c.active(i): ready.append(i)
+	if ready.is_empty():
+		crew.clear()
+		return
+	if force: shift=0
+	elif ready.size()>4: shift=(shift+1)%ready.size()
+	crew.clear()
+	for j in mini(4,ready.size()): crew.append(ready[(shift+j)%ready.size()])
+	if hungry>=0 and not crew.has(hungry): hungry=-1
+	rotate_time=12.
+	
+func update_motion(dt):
+	show_hit-=dt
+	
+	rotate_time-=dt
+	if rotate_time<=0 and (hungry<0 or rotate_time< -4.) and (rotate_time< -1. or motion.is_empty()):
+		rotate_crew()
+	for i in motion.keys():
+		motion[i]+=dt
+		var t=motion[i]
+		if t>=.57:
+			motion.erase(i)
+			anim[i]=0.
+			continue
+		anim[i]=smoothstep(.10,.24,t)*(1.-smoothstep(.24,.48,t))
+		if t>=.24 and t-dt<.24 and crew.has(i):
+			var where=contact(i)
+			wob=maxf(wob,.10)
+			sparks(where,5)
+			if show_hit<=0:
+				pop(where,"+"+num(c.strength(i)),MINT)
+				show_hit=.8
+			if not c.muted: audio.voice(i)
+			if i in [1,7,9]:
+				shake=.075
+				if not c.muted: audio.play(2,.8,-17.)
+func contact(i):
+	return [Vector2(287,470),Vector2(433,470),Vector2(252,359),Vector2(468,359)][maxi(0,crew.find(i))]
+
 var c=Colony.new()
 var roster=0
 var chapter=0
@@ -12,7 +61,7 @@ var slash_dir=Vector2.RIGHT
 var last_tool=0
 var ember=0.
 var freeze_time=0.
-func armory(p):
+func calls(p):
 	if p.y<200 or p.y>=1100:
 		menu=false
 		feedback()
@@ -39,62 +88,58 @@ func unleash(delta):
 	var n=c.tap()*c.combo()
 	match last_tool:
 		0:
-			n=n*32+c.rate(false)*4
-			tell("Lightning strike   +"+num(n))
+			n=n*(7 if c.early() else 24)+c.rate(false)*(1 if c.early() else 4)
+			tell("Shell echo   +"+num(n))
 		1:
-			n*=12
+			n*=4 if c.early() else 12
 			ember=9.
-			tell("Ember blade   •   3× taps")
+			tell("Sun bloom   •   3× taps")
 		2:
-			n*=12
+			n*=4 if c.early() else 12
 			freeze_time=8.
 			c.rush=maxf(8.,c.rush)
-			tell("Time freeze   •   3× crew")
+			tell("Herd call   •   3× crew")
 	n*=1+c.skills[12]
 	attack_guardian(8)
 	c.gain(n)
 	pop(E-Vector2(0,55),"+"+num(n),WHITE)
 	c.save_game()
 	print("NEST_STRIKE_",last_tool)
-func armory_view():
+func calls_view():
 	draw_rect(Rect2(0,0,720,1280),Color("071f29"))
 	valley(0)
 	draw_rect(Rect2(0,0,720,1280),Color("092733c9"))
 	label(0,87,"A M B E R   N E S T",23,GOLD,720)
-	label(0,163,"Relic workshop",53,WHITE,720)
+	label(0,163,"Nest calls",53,WHITE,720)
 	box(27,217,666,1015,40,Color("f7ebce"))
-	label(40,281,"Choose a strike",36,INK,640)
-	label(40,327,"Hit the egg 8 times, then swipe across it.",25,INK,640)
+	label(40,281,"Choose a call",36,INK,640)
+	label(40,327,"Fill the meter, then swipe across the egg.",25,INK,640)
 	for j in 3:
 		var y=390+j*170
 		var active=j==c.tool_id
 		box(51,y,618,149,25,Color("13504e") if active else Color("e9d8b5"))
 		draw_circle(Vector2(130,y+74),53,Color("163c41"))
-		weapon(j,Vector2(130,y+78),1.,.6)
-		label(207,y+53,TOOLS[j],30,WHITE if active else INK)
-		label(207,y+92,["32× tap + 4s of crew DNA","3× tap power for 9s","3× crew speed for 8s"][j],22,GOLD if active else INK)
-		label(207,y+123,["Instant lightning strike","Cuts through the shell","Freezes falling targets"][j],20,WHITE if active else Color("506761"))
+		emblem(j,Vector2(130,y+78),1.,.6)
+		label(207,y+53,CALLS[j],30,WHITE if active else INK)
+		label(207,y+92,["Echoes your taps and crew","3× tap power for 9s","3× crew speed for 8s"][j],22,GOLD if active else INK)
+		label(207,y+123,["An instant burst of DNA","Warm the egg with sunlight","Slows time around the nest"][j],20,WHITE if active else Color("506761"))
 		draw_circle(Vector2(614,y+46),17,MINT if active else Color("c5ae86"))
 		if active: draw_polyline(PackedVector2Array([Vector2(605,y+46),Vector2(612,y+53),Vector2(623,y+39)]),INK,4,true)
 	label(71,995,"Sound & vibration",29,INK)
 	box(485,938,158,84,38,Color("34634f") if not c.muted else Color("685d50"))
 	label(485,991,"Off" if c.muted else "On",28,WHITE,158)
-	label(55,1078,"Lifetime DNA   "+num(c.lifetime)+"     /     v0.4",23,INK,610)
+	label(55,1078,"Lifetime DNA   "+num(c.lifetime)+"     /     v0.5",23,INK,610)
 	box(54,1110,612,94,32,INK)
 	label(54,1170,"Back to nest",32,WHITE,612)
 func strike_fx():
 	var t=1.-swipe_fx/.54
-	var col=[GOLD,Color("ff6f38"),Color("7ddcff")][last_tool]
+	var col=[GOLD,Color("ffaf4e"),MINT][last_tool]
 	for j in 3:
-		var path=PackedVector2Array()
-		for q in 13:
-			var p=E+slash_dir*(q-6)*31
-			var offset=sin(q*14+j)*22 if last_tool==0 else sin(q*.24)*j*12
-			path.append(p+slash_dir.orthogonal()*(offset+j*9-9))
-		draw_polyline(path,Color(col,1.-t),18-14*t,true)
-		draw_polyline(path,Color(WHITE,1.-t),5,true)
-	weapon(last_tool,E+slash_dir*lerpf(-125.,178.,ease(t,.44)),1.9-t,slash_dir.angle()+t*2.7-1.6)
-
+		draw_arc(E,30+250*t+j*24,0,TAU,72,Color(col,1.-t),5,true)
+	for j in 12:
+		var q=Vector2.from_angle(j*TAU/12+t*.3)
+		star(E+q*(90+t*184),15*(1.-t),col)
+	emblem(last_tool,E,1.8-t*.8,0.)
 var previous=0
 var chosen=0
 func exit_map():
@@ -109,7 +154,7 @@ func map_touch(p):
 		exit_map()
 		return
 	if p.y<211:
-		chapter=int(p.x>=360)
+		chapter=clampi(int(p.x/180),0,3)
 		chosen=chapter*9
 		tip_time=0
 		return
@@ -142,7 +187,7 @@ var care=13.
 var hungry=-1
 var dish=0
 var event=0
-var wait=15.
+var wait=25.
 var impact=0.
 var damage=0
 var chain=0
@@ -195,6 +240,7 @@ func _ready():
 	font.font_names=PackedStringArray(["Arial","Roboto"])
 	font.font_weight=800
 	c.restore()
+	rotate_crew(true)
 	if c.earned>0: modal="Welcome back!"
 	add_child(audio)
 	layout()
@@ -245,52 +291,29 @@ func sparks(p,n):
 	for j in n:
 		particles.append([p,Vector2.from_angle(randf()*TAU)*randf_range(70,360),randf_range(.27,.65)])
 func windup(i):
-	var remaining=(1.-c.phase[i])*c.DELAY[i]/c.speed(i)
-	return sin(PI*clampf(1.-remaining/.34,0.,1.)) if anim[i]<=0 else 0.
+	return sin(PI*clampf(motion.get(i,.19)/.19,0.,1.))
 func pos(i):
-	var slot=i%10
-	if i>=10: slot=[9,0,5,4,3][i-10]
-	var r=POS[slot]+Vector2(11*sin(clock*1.8+i),0)
+	var slot=maxi(0,crew.find(i))
+	var r=POS[slot]+Vector2(9*sin(clock*1.8+i),0)
+	var dir=1 if slot%2==0 else -1
 	if i==2:
-		r+=Vector2(65*sin(clock*1.7),39*cos(clock*2))
+		r+=Vector2(16*sin(clock*1.7),-35+16*cos(clock*2))
 		for a in flies:
 			if a[2]==0: return r.lerp(a[0],clampf(a[1]/3.,0,1))
-	var target=[Vector2(284,507),Vector2(537,503),Vector2(215,330),Vector2(198,421),Vector2(461,532),Vector2(268,497),Vector2(527,405),Vector2(178,483),Vector2(543,342),Vector2(408,504)][slot]
-	var a=maxf(anim[i],smoothstep(.0,.13,.13-(1.-c.phase[i])*c.DELAY[i]/c.speed(i)))
+	var a=anim[i]
 	var jump=sin(a*PI)
-	return r.lerp(target,a)+Vector2((1 if i==1 or i==4 else -1)*windup(i)*19,-jump*[38,4,36,13,22,61,6,8,24,34][slot])
+	var target=contact(i)+Vector2(-dir*55,26)
+	return r.lerp(target,a)+Vector2(-dir*windup(i)*14,-jump*(35 if i in [0,5,11,12] else 11))
 func strike(i):
-	if tab==3 or page>=0:
-		c.gain(c.strength(i))
-		if i==3: c.aura=7.+5*c.skills[4]
-		if i==4:
-			c.frenzy+=25
-			if c.frenzy>=100:
-				c.frenzy=0
-				c.rush=9.
-		return
-	if not c.muted and tab!=3: audio.voice(i)
 	c.gain(c.strength(i))
-	anim[i]=1.
-	wob=maxf(wob,.13)
-	var contact=[Vector2(334,464),Vector2(443,432),Vector2(258,367),Vector2(248,397),Vector2(397,502),Vector2(303,471),Vector2(459,393),Vector2(242,395),Vector2(463,316),Vector2(345,485)][i%10]
-	sparks(contact,6 if i!=1 else 14)
-	if i!=1: pop(contact+Vector2([-50,0,-56,-81,41,-100,95,-75,29,25][i%10],[55,0,-68,12,53,30,-15,-40,-71,50][i%10]),"+"+num(c.strength(i)),MINT)
-	if i in [7,9]: shake=.12
-	if i==1:
-		shake=.16
-		feedback(2)
-		sparks(Vector2(465,470),8)
-		pop(Vector2(508,435),"CRIT +"+num(c.strength(i)))
-	if i==3:
-		c.aura=7.+5*c.skills[4]
-		tell("STOMP   •   2× crew speed")
+	if i==3: c.aura=7.+5*c.skills[4]+6*c.skills[31]
 	if i==4:
-		c.frenzy+=25
+		c.frenzy+=25+25*c.skills[25]
 		if c.frenzy>=100:
-			c.rush=9.
+			c.rush=9.+5*c.skills[28]
 			c.frenzy=0
-			tell("STAMPEDE   •   3× crew speed")
+	if crew.has(i) and not motion.has(i) and tab!=3 and page<0:
+		motion[i]=0.
 func attack_guardian(amount):
 	if boss<=0: return
 	hp-=amount+c.skills[9]
@@ -303,13 +326,13 @@ func attack_guardian(amount):
 func crack(p,slam):
 	c.taps+=1
 	if boss<=0: c.since+=1
-	c.power=mini(8,c.power+(2 if slam else 1))
+	c.power=mini(8,c.power+(2 if slam else 1)*(1+c.skills[24]))
 	var crit=cracks<0 and p.distance_to(spot)<52
-	c.heat=minf(1.,c.heat+.065*(1.+c.skills[0]*.5))
+	c.heat=minf(1.,c.heat+(.032 if c.early() else .055)*(1.+c.skills[0]*.5))
 	c.idle=0
-	var n=c.tap()*(3 if ember>0 else 1)*(8 if bloom>0 else 1)*c.combo()*(10+10*c.skills[3] if slam else 1)
+	var n=c.tap()*(3 if ember>0 else 1)*(8 if bloom>0 else 1)*c.combo()*(c.slam_power() if slam else 1)
 	if crit:
-		n*=(5+2*c.gene[2]+c.rare[2])*(1+c.skills[6])*pow(1.1,c.mastery[2])
+		n*=((3 if c.early() else 5)+2*c.gene[2]+c.rare[2])*(1+c.skills[6])*(1+c.skills[27])*pow(1.1,c.mastery[2])
 		cracks=5.
 		c.burst=4.
 	attack_guardian(5 if slam else (3 if crit else 1))
@@ -324,7 +347,7 @@ func crack(p,slam):
 	feedback(2 if slam else (3 if crit else 0))
 	if mystery>0:
 		hits+=1
-		if hits>=14-6*c.skills[8]:
+		if hits>=c.hatch_hits():
 			mystery=0
 			var i=randi()%3
 			c.rare[i]+=1
@@ -334,12 +357,12 @@ func crack(p,slam):
 func collect(a):
 	if a[2]==0:
 		c.burst=12.
-		c.heat=1.
-		c.idle=-10.
+		c.heat=maxf(c.heat,.5 if c.early() else 1.)
+		c.idle=-4. if c.early() else -10.
 		tell("AMBER FLY   •   Crew frenzy!")
 	else:
 		chain+=1
-		var n=ceilf(c.rate(false)*8+c.tap()*24)*chain*(1+2*c.skills[5])
+		var n=ceilf(c.rate(false)*8+c.tap()*24)*chain*(1+2*c.skills[5])*(1+c.skills[29])*(.18 if c.early() else 1.)
 		c.gain(n)
 		pop(a[0],"×"+str(chain)+"  +"+num(n))
 		if chain==6:
@@ -370,7 +393,7 @@ func touch(p,id):
 		intro=0.
 		return
 	if menu:
-		armory(p)
+		calls(p)
 		return
 	if tab==3:
 		map_touch(p)
@@ -403,6 +426,7 @@ func touch(p,id):
 		if tab==0 and p.y<850:
 			roster=clampi(int(p.x/240),0,2)
 			feedback()
+			rotate_crew(true)
 			print("NEST_ROSTER_",roster)
 			return
 		var i=int((p.y-850)/84) if tab==0 else int((p.y-793)/95)
@@ -413,6 +437,9 @@ func touch(p,id):
 			else:
 				var bought=c.buy(i)
 				transact(bought)
+				if bought and not crew.has(i):
+					rotate_crew(true)
+					if not crew.has(i): crew[-1]=i
 				if bought and not c.muted: audio.voice(i,true)
 		elif tab==1:
 			if i<3: transact(c.upgrade(i))
@@ -438,7 +465,7 @@ func touch(p,id):
 	if hungry>=0 and p.distance_to(pos(hungry)-Vector2(0,75))<54:
 		c.mood[hungry]=18.+12*c.skills[13]
 		hungry=-1
-		tell("Fed!   2× speed for 18s")
+		tell("Fed!   "+str(2+c.skills[22])+"× speed for "+str(18+12*c.skills[13])+"s")
 		feedback(1)
 		return
 	for a in flies:
@@ -502,6 +529,7 @@ func _process(dt):
 	if menu:
 		queue_redraw()
 		return
+	update_motion(dt)
 	ember-=dt
 	freeze_time-=dt
 	swipe_fx-=dt
@@ -516,6 +544,10 @@ func _process(dt):
 		falling-=dt
 		if falling<=0:
 			c.reset()
+			crew.clear()
+			motion.clear()
+			anim.fill(0.)
+			shift=0
 			boss=0.
 			c.since=0
 			shatter(E)
@@ -531,7 +563,7 @@ func _process(dt):
 			c.save_game()
 			tell("New era   •   Fossil shards gained")
 	c.idle+=dt
-	if c.idle>.9: c.heat=maxf(0.,c.heat-dt*.17)
+	if c.idle>.9+2*c.skills[18]: c.heat=maxf(0.,c.heat-dt*.17)
 	wob-=dt
 	shake-=dt
 	wave-=dt
@@ -551,8 +583,10 @@ func _process(dt):
 		if wait<=0: spawn_event()
 	care-=dt
 	if care<=0:
+		hungry=-1
+		if rotate_time<=0: rotate_crew()
 		var list=[]
-		for i in 15:
+		for i in crew:
 			if c.active(i): list.append(i)
 		if list.size():
 			hungry=list.pick_random()
@@ -567,10 +601,10 @@ func _process(dt):
 		c.gain(c.tap()*c.relic[0])
 	for i in 15:
 		c.mood[i]-=dt
-		anim[i]=maxf(0.,anim[i]-dt*3)
+		
 		if not c.active(i): continue
 		c.phase[i]+=dt*c.speed(i)/c.DELAY[i]
-		if c.phase[i]>=1.:
+		while c.phase[i]>=1.:
 			c.phase[i]-=1.
 			strike(i)
 	for a in flies.duplicate():
@@ -618,10 +652,11 @@ func tree_view():
 			var edge=col if c.skills[idx] else Color("476069")
 			draw_line(a,b,edge,6,true)
 			star(a.lerp(b,.68),11,edge)
-	for k in 2:
+	for k in 4:
 		var filled=c.skills.slice(k*9,k*9+9).count(1)
-		box(24+339*k,133,331,68,22,GOLD if k==chapter else INK)
-		label(24+339*k,177,["Origins","Ancients"][k]+"    "+str(filled)+"/9",25,INK if k==chapter else WHITE,331)
+		box(6+180*k,127,168,79,18,GOLD if k==chapter else INK)
+		label(6+180*k,160,["Origins","Ancients","Wilds","Eclipse"][k],24,INK if k==chapter else WHITE,168)
+		label(6+180*k,190,str(filled)+" / 9",19,INK if k==chapter else MINT,168)
 	for i in range(9*chapter,9*chapter+9):
 		var p=map_point(i)
 		var col=colors[i%3]
@@ -637,7 +672,7 @@ func tree_view():
 			box(p.x-21,p.y-6,42,29,6,WHITE)
 			draw_circle(p+Vector2(0,6),4,INK)
 		else:
-			dino([0,3,2,1,4,0,3,1,2,10,7,11,13,6,12,9,14,8][i],p,.56,1,0.,i%9>=6,done>0)
+			dino([0,3,2,1,4,0,3,1,2,10,7,11,13,6,12,9,14,8,11,5,12,10,2,7,3,4,0,8,6,14,2,1,13,5,9,10][i],p,.56,1,0.,i%9>=6,done>0)
 		if done:
 			draw_circle(p+Vector2(43,37),17,MINT)
 			draw_polyline(PackedVector2Array([p+Vector2(35,37),p+Vector2(41,43),p+Vector2(51,31)]),INK,4,true)
@@ -651,7 +686,7 @@ func tree_view():
 	box(18,918,684,342,36,Color("1b4248"))
 	label(40,978,c.SKILLS[node],36,WHITE,640)
 	label(40,1022,c.PERKS[node],28,colors[j],640)
-	var detail=["Build the combo ring faster","Increase every helper’s output","Keep amber cracks open longer","Hold the egg for one second","Extend the Triceratops aura","Triple meteor shower rewards","Double the critical multiplier","Make merged dinos stronger","Hatch a shiny with fewer taps","Every hit wounds a guardian twice","Earn more DNA while away","Recover an extra bone per trek","Double the DNA from swipes","Feeding boosts last longer","Improve artifact rarity rolls","Increase all manual tap yields","Improve your entire crew","Earn twice as many boss shards"][node]
+	var detail=["Build the combo ring faster","Increase every helper’s output","Keep amber cracks open longer","Hold the egg for one second","Extend the Triceratops aura","Triple meteor shower rewards","Double the critical multiplier","Make merged dinos stronger","Hatch a shiny with fewer taps","Every hit wounds a guardian twice","Earn more DNA while away","Recover an extra bone per trek","Double the DNA from swipes","Feeding boosts last longer","Improve artifact rarity rolls","Increase all manual tap yields","Improve your entire crew","Earn twice as many boss shards","Combos cool down later","Shorter gaps between attacks","Applies to new expeditions","Press and hold for a stronger slam","Feed a hungry dinosaur","Earn for four more hours away","Each tap fills two marks","Each honk fills half the meter","Extra shards on every return","Aim at glowing cracks","Extends Parasaurolophus rushes","Double the falling rock rewards","Hatch shiny eggs faster","Longer Triceratops boosts","More DNA from guardian eggs","Triples all tap income","Triples all helper income","Doubles taps and crew output"][node]
 	if rank: detail=["Tap","Crew","Crit"][j]+" mastery   Lv "+str(c.mastery[j])+"   •   +10% each rank"
 	if locked: detail="Requires "+c.SKILLS[node-3]
 	label(40,1085,tip if tip_time>0 else detail,24,GOLD if tip_time>0 else WHITE,640)
@@ -699,7 +734,7 @@ func drawer():
 			price="Buy "+num(c.price(i))
 			ok=c.dna>=c.price(i)
 		elif tab==1:
-			if i<3: weapon([1,2,0][i],Vector2(67,y+44),.72,.44)
+			if i<3: emblem([1,2,0][i],Vector2(67,y+44),.72,0.)
 			elif i==3:
 				poly([Vector2(44,y+36),Vector2(55,y+36),Vector2(69,y+25),Vector2(69,y+64),Vector2(55,y+53),Vector2(44,y+53)],INK)
 				for r in [12,21]: draw_arc(Vector2(70,y+45),r,-.88,.88,16,INK,4,true)
@@ -724,7 +759,7 @@ func drawer():
 		else:
 			if i==0:
 				label(37,y+37,"Shards "+num(c.shards)+"   •   Prestige +"+num(c.prestige)+"%",26,INK)
-				label(37,y+69,"Catch a wobble with %d taps to hatch a shiny"%(14-6*c.skills[8]),22,muted)
+				label(37,y+69,"Catch a wobble with %d taps to hatch a shiny"%(c.hatch_hits()),22,muted)
 				continue
 			if i==1:
 				for j in 3:
@@ -735,7 +770,7 @@ func drawer():
 			var j=i-2
 			star(Vector2(66,y+44),27,INK)
 			title=c.RELICS[j]
-			desc=["One free tap per second","Events every 16s","Permanent neon skins"][j]
+			desc=["One free tap per second","Events every 16s","Distinct glowing markings"][j]
 			price="Owned" if c.relic[j] else str(j+1)+" shard"+("s" if j else "")
 			ok=c.shards>j and c.relic[j]==0
 		label(127,y+36,title,mini(26,int(560./maxi(1,title.length()))),INK)
@@ -744,11 +779,12 @@ func drawer():
 		box(502,y+9,192,63,18,Color("ffb747") if ok else Color("ded0ad"))
 		label(502,y+53,price,20 if price.length()>11 else 25,INK if ok else muted,192)
 func _draw():
+	era_tint=c.eras
 	if page>=0 and modal=="":
 		camp(c)
 		return
 	if menu and modal=="":
-		armory_view()
+		calls_view()
 		return
 	if tab==3 and modal=="":
 		tree_view()
@@ -766,29 +802,22 @@ func _draw():
 		draw_circle(spot,29,Color("ed6718"))
 		draw_polyline(PackedVector2Array([spot+Vector2(12,-29),spot+Vector2(-11,1),spot+Vector2(10,0),spot+Vector2(-9,27)]),WHITE,8,true)
 		star(spot+Vector2(13,-26),13+5*sin(clock*8),GOLD)
-	for i in [3,6,8]:
-		if not c.active(i) and not (i==3 and c.active(14)): continue
-		var d=1 if i==3 else -1
-		var a=Vector2(0 if d==1 else 720,POS[i].y+31)
-		var b=a+Vector2(212*d,0)
-		poly([a,b,b+Vector2(-27*d,26),a+Vector2(92*d,42),a+Vector2(0,94)],Color("47363a"))
-		poly([a,b,b+Vector2(-29*d,15),a+Vector2(68*d,25),a+Vector2(0,48)],Color("926245"))
-		limb(a,b,7,Color("79ad53") if stage==0 else Color("c58453"))
-		for j in 3:
-			var q=a+Vector2((22+28*j)*d,0)
-			poly([q,q+Vector2(10*d,29-j*4),q+Vector2(20*d,0)],Color("396356") if stage==0 else Color("753e39"))
-	for slot in [3,1,4,0,2,5,6,7,8,9]:
-		var i=slot
-		var alt=[11,-1,-1,14,13,12,-1,-1,-1,10][slot]
-		if alt>=0 and c.active(alt) and (not c.active(slot) or hungry==alt or (hungry!=slot and (roster==2 or int(clock/6.)%2==1))): i=alt
-		if not c.active(i): continue
+	for slot in crew.size():
+		var i=crew[slot]
 		var p=pos(i)+offset
-		if i!=2: oval(Vector2(POS[slot].x,POS[slot].y+29),53,9,Color("12333755"))
-		if c.mood[i]>0 or c.rush>0 or c.aura>0: oval(p,84,48,Color("ffd03966"))
-		if i==0 and not c.active(5) and not c.active(7):
-			for j in mini(3,c.count[i]-1): dino(0,p-Vector2(48+j*49,-22+12*(j%2)),.49,1,anim[i])
-		dino(i,p,[.86,1.12,.9,1.03,.96,.78,1.02,.99,.96,1.06][slot]*(1.11 if c.alpha[i] else 1.),1 if p.x<360 or i in [1,6] else -1,anim[i],c.alpha[i]>0,c.relic[2]>0,windup(i))
-		if i==4 and anim[i]>0: draw_arc(p-Vector2(42,19),44-anim[i]*25,2.4,4.,20,WHITE,4)
+		var facing=1 if slot%2==0 else -1
+		if i in [1,6]: facing*=-1
+		if i!=2:
+			if slot>=2:
+				var edge=Vector2(0 if slot==2 else 720,385)
+				var d=1 if slot==2 else -1
+				poly([edge,edge+Vector2(196*d,0),edge+Vector2(149*d,25),edge+Vector2(42*d,49),edge+Vector2(0,85)],Color("63433b"))
+				limb(edge,edge+Vector2(196*d,0),7,Color("79ad53") if stage==0 else Color("c58453"))
+			oval(POS[slot]+Vector2(0,31),55,8,Color("12333755"))
+		if c.mood[i]>0: star(p+Vector2(-45,-35),11,GOLD)
+		var k=(.9 if slot>=2 else 1.08)*(1.09 if c.alpha[i] else 1.)
+		dino(i,p,k,facing,anim[i],c.alpha[i]>0,c.relic[2]>0,windup(i))
+		if i==4 and anim[i]>0: draw_arc(p+Vector2(facing*42,-19),44-anim[i]*25,2.4,4.,20,WHITE,4)
 	if hungry>=0:
 		var p=pos(hungry)-Vector2(0,75)
 		box(p.x-49,p.y-25,98,50,24,WHITE)
@@ -843,19 +872,24 @@ func _draw():
 		if c.frenzy: box(335,142,c.frenzy*1.29,13,6,MINT)
 	var info="Tap the egg   •   Hold to slam"
 	if c.total>5: info="+"+num(c.tap()*c.combo())+" per tap   •   Hold to slam"
-	if ember>0: info="Ember blade   3×   "+str(ceili(ember))+"s"
-	if c.power>0 and c.power<8 and c.total<12: info="Charge your relic   •   Tap the egg"
+	if c.total>=500 and crew.size()==4 and int(clock)%12<3:
+		var team=0
+		for member in 15:
+			if c.active(member): team+=1
+		if team>4: info=str(team)+" species earning   •   4 at the nest"
+	if ember>0: info="Sun bloom   3×   "+str(ceili(ember))+"s"
+	if c.power>0 and c.power<8 and c.total<12: info="Charge your call   •   Tap the egg"
 	if c.burst>0: info="Amber boost   "+str(ceili(c.burst))+"s"
 	if c.aura>0: info="Stomp   ×2   "+str(ceili(c.aura))+"s"
 	if c.rush>0: info="Stampede   ×3   "+str(ceili(c.rush))+"s"
-	if c.power==8: info="Swipe the egg to strike!"
+	if c.power==8: info="Swipe to use "+CALLS[c.tool_id]+"!"
 	if cracks<0 and c.power<8: info="Hit the glowing crack!"
 	if tip_time>0: info=tip
-	if mystery>0: info="HATCH!   "+str(hits)+" / "+str(14-6*c.skills[8])+"   •   "+str(ceili(mystery))+"s"
+	if mystery>0: info="HATCH!   "+str(hits)+" / "+str(c.hatch_hits())+"   •   "+str(ceili(mystery))+"s"
 	if impact>0: info="Break the meteor!   "+str(damage)+"/8    "+str(ceili(impact))+"s"
 	if bloom>0: info="Gold bloom   •   8× taps    "+str(ceili(bloom))+"s"
 	if flies.size() and flies[0][2]: info="Meteor shower   •   "+str(chain)+"/6"
-	if charge>=1: info="Release for "+str(10+10*c.skills[3])+"×!"
+	if charge>=1: info="Release for "+str(c.slam_power())+"×!"
 	if boss>0: info="Hit the egg!   Swipe for 8 damage"
 	for a in debris:
 		draw_set_transform(a[0],a[2])
@@ -863,7 +897,7 @@ func _draw():
 		draw_line(Vector2(-13,-6),Vector2(7,-12),GOLD,4)
 	draw_set_transform(Vector2.ZERO)
 	box(26,635,668,62,24,INK)
-	weapon(c.tool_id,Vector2(72,666),.65,.58)
+	emblem(c.tool_id,Vector2(72,666),.65,.58)
 	label(112,675,info,21 if info.length()>31 else 24,GOLD if tip_time>0 or charge>=1 or c.power==8 else WHITE,474)
 	label(586,675,str(c.power)+"/8",24,MINT,86)
 	drawer()
