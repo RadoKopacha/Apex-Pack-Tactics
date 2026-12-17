@@ -23,7 +23,38 @@ var alpha=[0,0,0,0,0]
 var gene=[0,0,0]
 var rare=[0,0,0]
 var relic=[0,0,0]
-var shards=0
+var shards=0.
+var lifetime=0.
+var prestige=0.
+var mastery=[0,0,0]
+const BASE=50000.
+func owned(i):
+	return count[i]+10*alpha[i]
+func multiplier():
+	return 1.+prestige*.01
+func milestone(i):
+	return pow(2.,floor(owned(i)/25.))
+func rank_cost(i):
+	return ceilf(pow(1.65,mastery[i]))
+func rank(i):
+	if not skills[i+6] or shards<rank_cost(i): return false
+	shards-=rank_cost(i)
+	mastery[i]+=1
+	return true
+func threshold(level):
+	return BASE*level*level*level
+func available():
+	var level=floor(pow(lifetime/BASE,1./3.))
+	if threshold(level+1.)<=lifetime: level+=1.
+	elif threshold(level)>lifetime: level-=1.
+	return maxf(prestige,level)
+func next_goal():
+	var n=available()
+	return threshold(maxf(n+1.,n*(1.+1e-14)))
+func progress():
+	var start=threshold(available())
+	return clampf((lifetime-start)/maxf(1.,next_goal()-start),0.,1.)
+
 var muted=false
 var phase=[0.,0.,0.,0.,0.]
 var mood=[0.,0.,0.,0.,0.]
@@ -36,15 +67,15 @@ var heat=0.
 var idle=0.
 var earned=0.
 func price(i):
-	return ceilf(PRICES[i]*pow(1.16,count[i]+10*alpha[i]))
+	return ceilf(PRICES[i]*pow(1.15,owned(i)))
 func cost(i):
-	return ceilf([30,130,220][i]*pow(2.15,gene[i]))
+	return ceilf([30,130,220][i]*pow([2.6,1.9,1.75][i],gene[i]))
 func active(i):
 	return count[i]+alpha[i]>0
 func strength(i):
-	return (count[i]+alpha[i]*(25+15*skills[7]))*POWER[i]*pow(1.4,gene[1])*(1.+rare[1]*.2)*(1.+skills[1]*.3)
+	return (count[i]+alpha[i]*(25+15*skills[7]))*POWER[i]*pow(1.4,gene[1])*(1.+rare[1]*.2)*(1.+skills[1]*.3)*milestone(i)*multiplier()*pow(1.1,mastery[1])
 func tap():
-	return pow(2.,gene[0])*(1.+rare[0]*.25)
+	return pow(2.,gene[0])*(1.+rare[0]*.25)*multiplier()*pow(1.1,mastery[0])
 func combo():
 	return 4 if heat>=.99 else (2 if heat>=.45 else 1)
 func speed(i):
@@ -56,6 +87,7 @@ func rate(live=true):
 func gain(n):
 	dna+=n
 	total+=n
+	lifetime+=n
 func buy(i):
 	var p=price(i)
 	if dna<p: return false
@@ -74,10 +106,12 @@ func upgrade(i):
 	gene[i]+=1
 	return true
 func reward():
-	return int(sqrt(total/50000.))
+	return available()-prestige
 func reset():
 	if reward()<1: return
-	shards+=reward()
+	var claim=reward()
+	shards+=claim
+	prestige+=claim
 	dna=0.
 	total=0.
 	count.fill(0)
@@ -92,15 +126,16 @@ func reset():
 	frenzy=0
 func save_game():
 	var cfg=ConfigFile.new()
-	for k in ["dna","total","count","alpha","gene","rare","relic","shards","muted","skills"]:
+	for k in ["dna","total","count","alpha","gene","rare","relic","shards","muted","skills","lifetime","prestige","mastery"]:
 		cfg.set_value("nest",k,get(k))
 	cfg.set_value("nest","time",Time.get_unix_time_from_system())
 	cfg.save("user://nest.cfg")
 func restore():
 	var cfg=ConfigFile.new()
 	if cfg.load("user://nest.cfg")!=OK: return
-	for k in ["dna","total","count","alpha","gene","rare","relic","shards","muted","skills"]:
+	for k in ["dna","total","count","alpha","gene","rare","relic","shards","muted","skills","lifetime","prestige","mastery"]:
 		set(k,cfg.get_value("nest",k,get(k)))
+	lifetime=maxf(lifetime,total)
 	away(Time.get_unix_time_from_system()-cfg.get_value("nest","time",0))
 func away(seconds):
 	earned=floor(rate(false)*clampf(seconds,0.,28800.))

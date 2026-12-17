@@ -73,6 +73,11 @@ func _notification(what):
 		if c.earned>0: modal="Welcome back!"
 		c.save_game()
 func num(v):
+	if not is_finite(v): return "∞"
+	if v>=1e18:
+		var exp10=floor(log(v)/log(10.))
+		return "%.2fe%d"%[v/pow(10.,exp10),int(exp10)]
+	if v>0 and v<10 and absf(v-round(v))>.001: return "%.2f"%v
 	for i in range(5,0,-1):
 		if v>=pow(1000,i): return "%.1f%s"%[v/pow(1000,i),["","K","M","B","T","Q"][i]]
 	return str(int(v))
@@ -124,7 +129,7 @@ func crack(p,slam):
 	c.idle=0
 	var n=c.tap()*c.combo()*(10+10*c.skills[3] if slam else 1)
 	if crit:
-		n*=(5+2*c.gene[2]+c.rare[2])*(1+c.skills[6])
+		n*=(5+2*c.gene[2]+c.rare[2])*(1+c.skills[6])*pow(1.1,c.mastery[2])
 		cracks=5.
 		c.burst=4.
 	if slam or crit:
@@ -181,7 +186,12 @@ func touch(p,id):
 		if tab==3:
 			if p.y<845 or p.y>=1265: return
 			var node=clampi(int(p.x/240),0,2)+3*int((p.y-845)/140)
-			if c.skills[node]: tell(c.PERKS[node]+"   •   Active")
+			if node>=6 and c.skills[node]:
+				if c.rank(node-6):
+					transact(true)
+					tell("Permanent mastery   •   +10%")
+				else: tell("Need "+num(c.rank_cost(node-6))+" fossil shards")
+			elif c.skills[node]: tell(c.PERKS[node]+"   •   Active")
 			elif node>=3 and not c.skills[node-3]: tell("Learn "+c.SKILLS[node-3]+" first")
 			elif c.learn(node):
 				transact(true)
@@ -202,7 +212,7 @@ func touch(p,id):
 				feedback()
 			else:
 				if c.reward()>0: modal="The Asteroid"
-				else: tell("Earn 50K DNA this era to reset")
+				else: tell(num(c.next_goal()-c.lifetime)+" DNA to next prestige")
 		elif i>=2:
 			var j=i-2
 			if c.relic[j]>0: tell("Already active")
@@ -336,6 +346,11 @@ func tree_view():
 			draw_line(Vector2(x,y-26 if row else y-9),Vector2(x,y+5),edge,6,true)
 			box(x-112,y,224,116,19,edge)
 			box(x-109,y+3,218,110,16,Color("21474c") if not done else color.darkened(.68))
+			if done and row==2:
+				label(x-111,y+33,["Tap","Crew","Crit"][j]+" Lv "+str(c.mastery[j]),22,WHITE,222)
+				label(x-111,y+65,"+10% per rank",20,color,222)
+				label(x-111,y+96,num(c.rank_cost(j))+" shards",20,MINT if c.shards>=c.rank_cost(j) else WHITE,222)
+				continue
 			label(x-111,y+33,c.SKILLS[i],23,WHITE,222)
 			label(x-111,y+65,c.PERKS[i],20,color,222)
 			var tag="Active" if done else num(c.COSTS[i])+" DNA"
@@ -361,15 +376,15 @@ func drawer():
 			dino(i,Vector2(70,y+46),.62,1,0.,c.alpha[i]>0,c.relic[2]>0)
 			title=c.NAMES[i]+"  ×"+str(c.count[i])
 			if c.alpha[i]>0: title+="  ♛"+str(c.alpha[i])
-			desc=c.TRAITS[i]+"   +"+num(c.POWER[i]*pow(1.4,c.gene[1]))+" DNA"
+			desc=c.TRAITS[i] if not c.active(i) else str(c.owned(i)%25)+"/25 to ×2   •   "+num(c.strength(i))+"/hit"
 			if c.count[i]>=10: desc="MERGE 10   ›   ALPHA  ×"+str(25+15*c.skills[7])
-			price="Buy   "+num(c.price(i))
+			price="Buy "+num(c.price(i))
 			ok=c.dna>=c.price(i)
 		elif tab==1:
 			star(Vector2(66,y+44),28,[GOLD,MINT,Color.CORAL,WHITE,Color.ORANGE][i])
 			if i<3:
 				title=c.GENES[i]+"   Lv "+str(c.gene[i])
-				desc=["Double tap power","Food • +40% crew power","Critical multiplier +2"][i]
+				desc=["Tap power +100%","Food • +40% crew power","Critical multiplier +2"][i]
 				price=num(c.cost(i))
 				ok=c.dna>=c.cost(i)
 			elif i==3:
@@ -378,13 +393,15 @@ func drawer():
 				ok=not c.muted
 				price="On" if ok else "Off"
 			else:
-				title="The Asteroid"
-				desc="Reset for fossil shards"
+				title="Asteroid   •   +"+num(c.prestige)+"%"
+				desc=num(c.lifetime)+" / "+num(c.next_goal())+" DNA"
+				box(128,y+74,340,6,3,INK)
+				if c.progress()>.025: box(128,y+74,340*c.progress(),6,3,GOLD)
 				ok=c.reward()>0
-				price="+"+str(c.reward())+" shards" if ok else "50K DNA"
+				price="+"+num(c.reward())+" levels" if ok else str(floori(100*c.progress()))+"%"
 		else:
 			if i==0:
-				label(37,y+37,"Fossil shards   "+str(c.shards),30,GOLD)
+				label(37,y+37,"Shards "+num(c.shards)+"   •   Prestige +"+num(c.prestige)+"%",26,GOLD)
 				label(37,y+69,"Catch a wobble with %d taps to hatch a shiny"%(14-6*c.skills[8]),22,WHITE)
 				continue
 			if i==1:
@@ -402,7 +419,7 @@ func drawer():
 		label(127,y+36,title,26 if title.length()<21 else 22)
 		label(127,y+67,desc,20,MINT)
 		box(502,y+10,192,67,17,GOLD if ok else Color("315b60"))
-		label(502,y+53,price,25,INK if ok else WHITE,192)
+		label(502,y+53,price,20 if price.length()>11 else 25,INK if ok else WHITE,192)
 func _draw():
 	var stage=int(c.total>=2500)+int(c.total>=30000)
 	valley(stage)
@@ -444,9 +461,9 @@ func _draw():
 		label(x,a[0].y-26,a[1],31,a[2],290)
 	box(18,19,684,98,33,INK)
 	star(Vector2(61,67),27,GOLD)
-	label(99,81,num(c.dna)+" DNA",41)
+	label(99,81,num(c.dna)+" DNA",31 if num(c.dna).length()>6 else 41)
 	label(400,60,"+"+num(c.rate())+" / sec",25,MINT,289)
-	label(400,93,["JUNGLE","VOLCANO","METEOR TWILIGHT"][stage],18,WHITE,289)
+	label(400,93,["JUNGLE","VOLCANO","METEOR TWILIGHT"][stage]+"   /   v0.1",16,WHITE,289)
 	box(203,128,314,49,22,INK)
 	label(207,161,"×"+str(c.combo()),26,GOLD,72)
 	label(282,159,"Frenzy",19)
@@ -469,8 +486,8 @@ func _draw():
 		box(38,471,644,325,35,INK)
 		label(38,547,modal,42,GOLD,644)
 		if modal=="The Asteroid":
-			label(38,602,"Lose crew, DNA and upgrades for "+str(c.reward())+" shards?",24,WHITE,644)
-			label(38,644,"Keep skills, shinies and relics",23,MINT,644)
+			label(38,602,"Trade crew, DNA & upgrades for "+num(c.reward())+" shards",21,WHITE,644)
+			label(38,644,"Permanent bonus  +"+num(c.prestige)+"%  →  +"+num(c.available())+"%",22,MINT,644)
 			label(39,733,"Cancel",30,WHITE,318)
 			box(365,670,292,97,26,GOLD)
 			label(365,731,"Reset",32,INK,292)

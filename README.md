@@ -1,9 +1,12 @@
-# Amber Nest
-Portrait idle game for Android by Петър Николов. Open game/project.godot in Godot 4.4.1. Tap or hold the fossil egg. Aim for amber lightning to make your crew strike. Feed requests by tapping their bubbles. After buying ten of a species, tap the left side of its row to merge.
+# Amber Nest 0.1
+Portrait Godot 4.4.1 idle game by Петър Николов. Open game/project.godot. Hold the egg to slam, tap amber cracks for crew attacks, feed helpers and merge groups of ten. Offline earnings cover up to eight hours at base production.
 
-Volcano unlocks at 2,500 lifetime DNA per era, Meteor Twilight at 30,000. The Asteroid becomes available at 50,000 under Upgrades. It clears crew, upgrades and DNA. Shiny bonuses and shard purchases persist. Offline production uses base earnings for up to eight hours.
+## Endless progression
+Helpers cost ceil(base × 1.15^purchases). Every 25 copies doubles that species' output. Alphas count as ten original purchases. Tap, crew and critical upgrades have no designed level cap.
 
-GitHub Actions runs tests/check.gd in an isolated profile (it writes a test save), verifies the debug APK signature and checks touch interaction on Android 14. Debug signing keys are temporary. Reinstalling after a signature change can erase saves.
+Each Asteroid reset claims the difference between floor(cube root(lifetime DNA / 50,000)) and previously claimed levels. Each level gives one shard and a permanent additive 1% to taps and crew production. Spending shards never reduces prestige. Skills, mastery, shinies and relics survive. The bottom nodes become repeatable +10% compounding mastery purchases after unlocking them. Numbers use double precision with scientific notation for large values.
 
-## 1.1
-Skills are bought with DNA from the top of each path down. They stay unlocked across Asteroid resets. The new Android package installs alongside 1.0 with its own save.
+## Build
+GitHub Actions runs tests/check.gd with disposable save data and tests/phone.sh on Android 14. The APK uses a temporary debug signature and an independent application ID for 0.1. Older installs keep their own saves.
+
+Economy references [Building pricing](https://cookieclicker.wiki.gg/wiki/Buildings) and [Prestige](https://teemo.dev/game-design/cookie-clicker/wiki/mechanics/heavenly-chips/).
