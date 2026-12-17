@@ -28,7 +28,9 @@ func limb(a,b,r,c):
 	draw_circle(a,r,c)
 	draw_circle(b,r,c)
 func dino(i,p,k,dir,act=0.,king=false,neon=false,wind=0.):
-	var base=Color(["70c963","db7948","41bcdc","a081d1","f16b52","50b4ae","85ad5d","76acd2","df8651","b85849"][i]) if not neon else Color("4aefc5")
+	var species=i
+	if i>=10: i=[9,0,5,4,3][i-10]
+	var base=Color(["70c963","db7948","41bcdc","a081d1","f16b52","50b4ae","85ad5d","76acd2","df8651","b85849","cc643a","bf9a5c","69a769","649bb9","c276a5"][species]) if not neon else Color("4aefc5")
 	var shade=base.darkened(.42)
 	var light=base.lightened(.32)
 	var belly=Color("ffe3a1")
@@ -154,6 +156,24 @@ func dino(i,p,k,dir,act=0.,king=false,neon=false,wind=0.):
 			poly([q-Vector2(5,0),q+Vector2(18,-24 if x<20 else -13),q+Vector2(7,1)],WHITE)
 	if i==5:
 		for j in 4: limb(head-Vector2(6+j*3,9),head-Vector2(22+j*4,23-j*4),3,shade)
+	match species:
+		10:
+			for x in [-12,8]:
+				poly([head+Vector2(x,-16),head+Vector2(x-8,-36),head+Vector2(x+10,-16)],WHITE)
+		11:
+			oval(head-Vector2(3,14),19,15,Color("ebcc8d"))
+			oval(head-Vector2(5,20),13,6,WHITE)
+		12:
+			for j in 2:
+				oval(head+Vector2(j*11-6,-20),9,12,Color("ef6047"))
+				oval(head+Vector2(j*11-6,-16),7,8,GOLD)
+		13:
+			limb(Vector2(15,-3),Vector2(34,12),6,base)
+			for j in 3: draw_arc(Vector2(32,43+j*5),36,-1.5,-.4+act*.35,12,WHITE,3,true)
+		14:
+			for j in 6:
+				var v=Vector2.from_angle(2.6+j*.42)
+				poly([head+v*24-v.orthogonal()*6,head+v*57,head+v*24+v.orthogonal()*6],belly)
 	var eye=head+Vector2(6,-4)
 	draw_circle(eye,8,WHITE)
 	draw_circle(eye+Vector2(2,0),5,INK)
@@ -219,8 +239,8 @@ func weapon(i,p,size,angle):
 		for d in [-1,1]: box(d*28-6,-40,12,43,4,WHITE)
 		star(Vector2(0,-19),14,INK)
 	draw_set_transform(Vector2.ZERO)
-func shell(center,angle,pulse,heat,charge,stage,fracture):
-	var gem=JEWELS[stage]
+func shell(center,angle,pulse,heat,charge,stage,fracture,mutation=0):
+	var gem=JEWELS[stage] if not mutation else Color(["ffffff","30fcd0","ff5726","9fdfff","d68eff"][mutation])
 	oval(center+Vector2(0,165),128,17,Color("39261d68"))
 	draw_set_transform(center,angle,Vector2.ONE*pulse)
 	var zero=Vector2.ZERO
@@ -236,6 +256,7 @@ func shell(center,angle,pulse,heat,charge,stage,fracture):
 			pts.append(Vector2(cos(a)*(123-j*3.4)*(1.+sin(a)*.19)-j*1.65,sin(a)*(155-j*4.4)-j*2.85))
 		var tone=Color("c27b45").lerp(Color("fff3c9"),smoothstep(1,11,j))
 		if j<3: tone=[Color("593929"),Color("ffdc87"),Color("9e562f")][j]
+		if mutation and j>2: tone=tone.lerp(gem.darkened(.68 if mutation in [2,4] else .03),.73)
 		poly(pts,tone)
 	for j in 36:
 		var v=Vector2.from_angle(j*2.4)*Vector2(88,121)*(.65+.33*sin(j*4.1))
@@ -256,6 +277,14 @@ func shell(center,angle,pulse,heat,charge,stage,fracture):
 			draw_polyline(pts,Color(gem,.38),12,true)
 			draw_polyline(pts,WHITE,3,true)
 			star(pts[3],7+3*sin(clock*5+j),gem)
+	if mutation:
+		for i in 12:
+			var v=Vector2.from_angle(i*TAU/12)
+			var p=v*Vector2(91,125)+Vector2(0,12)
+			if mutation==4: star(p,5+3*sin(clock*4+i),WHITE)
+			elif mutation==3:
+				for j in 3: limb(p-Vector2.from_angle(j*PI/3)*8,p+Vector2.from_angle(j*PI/3)*8,1,WHITE)
+			else: poly([p-v.orthogonal()*7,p+v*17,p+v.orthogonal()*7,p-v*12],gem)
 	var core=Vector2(0,4)
 	for j in 5: draw_circle(core,64-j*4,[Color("693722"),GOLD,Color("af642c"),WHITE,gem.darkened(.58)][j])
 	var spiral=PackedVector2Array()

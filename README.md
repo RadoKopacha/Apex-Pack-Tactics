@@ -1,4 +1,4 @@
-# Amber Nest 0.3
+# Amber Nest 0.4
 Portrait Godot 4.4.1 idle game by Петър Николов. Open game/project.godot. Hold the egg to slam, tap amber cracks for crew attacks, feed helpers and merge groups of ten. Offline earnings cover up to eight hours at base production.
 
 ## Endless progression
@@ -24,3 +24,10 @@ The Giants & hunters roster unlocks purchases of Velociraptor, Stegosaurus, Brac
 
 ## Relic workshop
 Tap the menu or the weapon. Each normal egg tap fills one of eight charges, a slam fills two. Swipe from the egg to spend a full charge. Storm axe grants 32 times current combo tap power plus four seconds of base crew income. Ember blade triples taps for nine seconds. Ice hammer freezes falling event targets and gives eight seconds of crew rush. Weapon and charge are saved. The workshop pauses active play.
+
+## Field camp
+The Camp button opens the museum, expeditions, artifacts, egg mutations and hidden records. One helper leads a daily expedition (UTC, device clock) without reducing nest production. Return after 15 minutes, one hour or four hours to claim it. Three Asteroid resets halve the duration of future expeditions. Five enable fusion of five shards into a +5 percentage point artifact upgrade. Best finds equip automatically.
+
+40 egg strikes call a guardian after active events finish. Beat the timer to earn bones, shards, DNA and a random artifact. First through fourth wins unlock Crystal, Volcanic, Frozen and Cosmic eggs. Each complete skeleton adds 25% and each secret adds 5% to permanent production. The Ancients page adds nine skills and the third roster adds five species. Helpers share foreground positions as the nest fills. All 15 can produce at once. Three original synthesized music loops change by biome.
+
+This debug package uses a new application ID for 0.4 and a separate save.

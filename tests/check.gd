@@ -91,7 +91,7 @@ func test():
 	b.reset()
 	assert(b.prestige==2 and b.shards==2 and b.reward()==0)
 	b.skills.fill(1)
-	assert(b.rank(0) and b.shards==1 and is_equal_approx(b.tap(),1.122))
+	assert(b.rank(0) and b.shards==1 and is_equal_approx(b.tap(),1.122*1.75))
 	b.gain(10000000)
 	for i in 25: assert(b.buy(0))
 	assert(b.milestone(0)==2 and b.price(0)==ceilf(12*pow(1.15,25)))
@@ -113,7 +113,7 @@ func test():
 	g.c.muted=true
 	g.c.gain(1e9)
 	g.tab=0
-	g.touch(Vector2(555,820),0)
+	g.touch(Vector2(355,820),0)
 	assert(g.roster==1)
 	for j in 5:
 		g.touch(Vector2(560,893+j*84),0)
@@ -157,6 +157,51 @@ func test():
 	loaded.restore()
 	assert(loaded.tool_id==2 and loaded.power==0)
 	print("RELIC_PASS")
+	g.c=g.Colony.new()
+	g.c.muted=true
+	g.c.gain(1e12)
+	g.tab=0
+	g.touch(Vector2(607,820),0)
+	assert(g.roster==2)
+	for j in 5:
+		g.touch(Vector2(560,893+j*84),0)
+		assert(g.c.active(j+10))
+		g.strike(j+10)
+		g.pos(j+10)
+	for j in 18: assert(g.c.learn(j))
+	g.impact=0
+	g.freeze_time=0
+	g.debris.clear()
+	g.c.since=40
+	g._process(.01)
+	assert(g.intro>0 and g.hp==22)
+	g.touch(g.E,0)
+	for j in 11: g.crack(g.E,false)
+	assert(g.c.wins==1 and g.c.bones[0]==2 and g.debris.size()==23)
+	g.touch(Vector2(470,62),0)
+	assert(g.page==0)
+	g.touch(Vector2(210,160),0)
+	g.touch(Vector2(370,352),0)
+	assert(g.c.trip==0)
+	g.c.save_game()
+	var post=g.Colony.new()
+	post.restore()
+	assert(post.due==g.c.due and post.trip==0 and post.wins==1)
+	assert(post.claim_trip(post.due-1)=="")
+	assert(post.claim_trip(post.due)!="" and post.bones[0]==4)
+	assert(post.claim_trip(post.due)=="")
+	assert(not post.depart(1,g.now()))
+	post.dig(0,2)
+	assert(post.bones[0]==5 and post.discover()!="")
+	for i in 5:
+		post.gain(1e14)
+		post.reset()
+	assert(post.eras==5 and post.fuse(post.grades.find(post.grades.max())))
+	post.gain(12)
+	assert(post.buy(0))
+	var tomorrow=g.now()+86400
+	assert(post.depart(1,tomorrow) and post.due==tomorrow+1800)
+	print("CAMP_PASS")
 	g.queue_free()
 	await process_frame
 	print("NEST_PASS")
