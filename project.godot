@@ -1,5 +1,6 @@
 config_version=5
 [application]
+config/features=PackedStringArray("4.4", "GL Compatibility")
 config/name="Apex Pack Tactics"
 config/version="0.1.0"
 run/main_scene="res://main.tscn"
@@ -13,6 +14,7 @@ window/handheld/orientation=1
 [input_devices]
 pointing/emulate_touch_from_mouse=true
 [rendering]
+textures/vram_compression/import_etc2_astc=true
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 
