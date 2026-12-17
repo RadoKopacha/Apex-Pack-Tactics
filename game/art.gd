@@ -198,28 +198,76 @@ func valley(stage):
 		var p=Vector2(i*117%720,635+i*43%87)
 		var d=Vector2(sin(i)*33,-33-i%5*7)
 		poly([p-Vector2(10,0),p+d,p+Vector2(14,0)],Color(["245749","347860","133f3e"][i%3]))
-func shell(center,angle,pulse,heat,charge):
-	draw_set_transform(center,angle,Vector2.ONE*pulse)
-	for i in 7: draw_circle(Vector2.ZERO,183-i*8,Color("ffce5216"))
-	draw_arc(Vector2.ZERO,177,-PI/2,TAU-PI/2,100,Color("10323560"),9,true)
-	if heat>0: draw_arc(Vector2.ZERO,177,-PI/2,TAU*heat-PI/2,100,GOLD,10,true)
-	if charge>0: draw_arc(Vector2.ZERO,162,-PI/2,TAU*charge-PI/2,100,MINT,12,true)
-	for j in 5:
-		var points=[]
-		for i in 96:
-			var a=i*TAU/96
-			points.append(Vector2(cos(a)*(119-j*6)*(1.+sin(a)*.18)-j*3,sin(a)*(151-j*7)-j*5))
-		poly(points,Color(["fff194","ab6039","e9a348","ffdb7b","fff0b4"][j]))
-	for i in 14:
-		var p=Vector2(sin(i*14)*76,cos(i*4.3)*100)
-		if p.length()<115: oval(p,8+i%4*4,7+i%4*3,Color("e9ab54") if i%2 else Color("cf894a"))
-	oval(Vector2(-45,-81),15,24,Color("fffdf0"))
-	for side in [-1,1]:
-		var a=PackedVector2Array([Vector2(111*side,37),Vector2(75*side,16),Vector2(83*side,-4),Vector2(52*side,-26)])
-		draw_polyline(a,Color("9e5735"),7,true)
-		draw_polyline(a,GOLD,3,true)
-	poly([Vector2(0,-53),Vector2(37,-3),Vector2(0,54),Vector2(-37,-3)],Color("a95c32"))
-	poly([Vector2(0,-43),Vector2(29,-3),Vector2(0,44),Vector2(-29,-3)],Color("ff9828"))
-	poly([Vector2(0,-43),Vector2(0,10),Vector2(-29,-3)],GOLD)
-	star(Vector2(-8,-9),15,WHITE)
+const JEWELS=[Color("39e4cc"),Color("ff854e"),Color("b1a1ff")]
+const TOOLS=["Storm axe","Ember blade","Ice hammer"]
+func weapon(i,p,size,angle):
+	draw_set_transform(p,angle,Vector2.ONE*size)
+	var col=[Color("ffcb51"),Color("ff804d"),Color("72dbff")][i]
+	limb(Vector2(0,-18),Vector2(0,39),6,Color("824830"))
+	for j in 4: limb(Vector2(-5,9+j*7),Vector2(5,12+j*7),2,GOLD)
+	if i==0:
+		poly([Vector2(-30,-41),Vector2(0,-26),Vector2(30,-41),Vector2(37,-16),Vector2(25,2),Vector2(0,-9),Vector2(-25,2),Vector2(-37,-16)],col)
+		for d in [-1,1]:
+			poly([Vector2(30*d,-41),Vector2(37*d,-16),Vector2(25*d,2),Vector2(29*d,-16)],WHITE)
+		star(Vector2(0,-20),14,WHITE)
+	elif i==1:
+		poly([Vector2(0,-58),Vector2(13,-32),Vector2(9,5),Vector2(-9,5),Vector2(-13,-32)],col)
+		poly([Vector2(0,-58),Vector2(0,4),Vector2(-10,-31)],WHITE)
+		limb(Vector2(-18,3),Vector2(18,3),4,GOLD)
+	else:
+		box(-35,-36,70,35,7,col)
+		for d in [-1,1]: box(d*28-6,-40,12,43,4,WHITE)
+		star(Vector2(0,-19),14,INK)
 	draw_set_transform(Vector2.ZERO)
+func shell(center,angle,pulse,heat,charge,stage,fracture):
+	var gem=JEWELS[stage]
+	oval(center+Vector2(0,165),128,17,Color("39261d68"))
+	draw_set_transform(center,angle,Vector2.ONE*pulse)
+	var zero=Vector2.ZERO
+	for j in 7: draw_circle(zero,183-j*7,Color(gem,.045))
+	for j in 24:
+		var a=j*TAU/24-PI/2
+		draw_arc(zero,177,a+.025,a+.232,9,GOLD if heat>j/24. else Color("12333778"),6,true)
+	if charge>0: draw_arc(zero,164,-PI/2,TAU*charge-PI/2,100,WHITE,9,true)
+	for j in 17:
+		var pts=[]
+		for i in 72:
+			var a=i*TAU/72
+			pts.append(Vector2(cos(a)*(123-j*3.4)*(1.+sin(a)*.19)-j*1.65,sin(a)*(155-j*4.4)-j*2.85))
+		var tone=Color("c27b45").lerp(Color("fff3c9"),smoothstep(1,11,j))
+		if j<3: tone=[Color("593929"),Color("ffdc87"),Color("9e562f")][j]
+		poly(pts,tone)
+	for j in 36:
+		var v=Vector2.from_angle(j*2.4)*Vector2(88,121)*(.65+.33*sin(j*4.1))
+		if v.length()>66: oval(v,2+j%6,2+j%4,Color("9853315a"))
+	for d in [-1,1]:
+		for j in 4:
+			var p=Vector2((48+j*16)*d,102-j*13)
+			poly([p+Vector2(0,-14),p+Vector2(9,0),p+Vector2(0,13),p-Vector2(9,0)],Color("79472e"))
+			star(p,9,gem)
+	for j in 6:
+		var a=j*TAU/6-.55
+		var pts=PackedVector2Array()
+		for q in 6:
+			var dir=Vector2.from_angle(a+(.08 if q%2 else -.05))
+			pts.append(dir*Vector2(1.,1.23)*(52+q*12))
+		draw_polyline(pts,Color("87502f"),6,true)
+		if fracture*6>=j+1:
+			draw_polyline(pts,Color(gem,.38),12,true)
+			draw_polyline(pts,WHITE,3,true)
+			star(pts[3],7+3*sin(clock*5+j),gem)
+	var core=Vector2(0,4)
+	for j in 5: draw_circle(core,64-j*4,[Color("693722"),GOLD,Color("af642c"),WHITE,gem.darkened(.58)][j])
+	var spiral=PackedVector2Array()
+	for j in 100:
+		var v=Vector2.from_angle(j*.134+clock*.12)*(4+j*.38)
+		spiral.append(core+v)
+		if j>50 and j%5==0: limb(core+v,core+v*.54,1.8,gem.darkened(.12))
+	draw_polyline(spiral,gem,6,true)
+	star(core,11+sin(clock*4)*2,WHITE)
+	oval(Vector2(-45,-91),10,18,Color("ffffffbe"))
+	star(Vector2(-59,-66),9,WHITE)
+	for i in 6:
+		var p=Vector2.from_angle(clock*.27+i*TAU/6)*Vector2(148,162)
+		star(p,5+3*sin(clock*3+i),WHITE)
+	draw_set_transform(zero)

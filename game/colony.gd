@@ -55,6 +55,8 @@ func progress():
 	var start=threshold(available())
 	return clampf((lifetime-start)/maxf(1.,next_goal()-start),0.,1.)
 
+var tool_id=0
+var power=0
 var muted=false
 var phase=[0.,0.,0.,0.,0.,0.,0.,0.,0.,0.]
 var mood=[0.,0.,0.,0.,0.,0.,0.,0.,0.,0.]
@@ -113,6 +115,7 @@ func reset():
 	shards+=claim
 	prestige+=claim
 	dna=0.
+	power=0
 	total=0.
 	count.fill(0)
 	alpha.fill(0)
@@ -126,14 +129,14 @@ func reset():
 	frenzy=0
 func save_game():
 	var cfg=ConfigFile.new()
-	for k in ["dna","total","count","alpha","gene","rare","relic","shards","muted","skills","lifetime","prestige","mastery"]:
+	for k in ["dna","total","count","alpha","gene","rare","relic","shards","muted","tool_id","power","skills","lifetime","prestige","mastery"]:
 		cfg.set_value("nest",k,get(k))
 	cfg.set_value("nest","time",Time.get_unix_time_from_system())
 	cfg.save("user://nest.cfg")
 func restore():
 	var cfg=ConfigFile.new()
 	if cfg.load("user://nest.cfg")!=OK: return
-	for k in ["dna","total","count","alpha","gene","rare","relic","shards","muted","skills","lifetime","prestige","mastery"]:
+	for k in ["dna","total","count","alpha","gene","rare","relic","shards","muted","tool_id","power","skills","lifetime","prestige","mastery"]:
 		set(k,cfg.get_value("nest",k,get(k)))
 	while count.size()<10: count.append(0)
 	while alpha.size()<10: alpha.append(0)

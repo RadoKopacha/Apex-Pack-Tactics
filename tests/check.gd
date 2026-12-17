@@ -122,6 +122,41 @@ func test():
 	g._process(.05)
 	assert(g.c.rate()>100000)
 	print("TEN_DINOS_PASS")
+	g.c=g.Colony.new()
+	g.c.muted=true
+	g.impact=0.
+	g.flies.clear()
+	g.bloom=0.
+	g.cracks=4.
+	g.mystery=0.
+	g.hungry=-1
+	g.wait=100.
+	for j in 3:
+		g.touch(Vector2(650,65),0)
+		assert(g.menu)
+		g.touch(Vector2(320,460+j*170),0)
+		g.touch(Vector2(356,1148),0)
+		assert(g.c.tool_id==j and not g.menu)
+		for a in 8: g.crack(g.E,false)
+		assert(g.c.power==8)
+		var init=g.c.dna
+		g.touch(g.E,0)
+		var e=InputEventScreenTouch.new()
+		e.index=0
+		e.position=g.to_global(Vector2(530,380))
+		e.pressed=false
+		g._input(e)
+		assert(g.c.power==0 and g.c.dna>init and g.last_tool==j)
+		if j==0: assert(g.c.dna-init==32*g.c.combo())
+		if j==1: assert(g.ember==9.)
+	g.impact=8.
+	g._process(.1)
+	assert(g.impact==8. and g.c.rush>7.)
+	g.c.save_game()
+	var loaded=g.Colony.new()
+	loaded.restore()
+	assert(loaded.tool_id==2 and loaded.power==0)
+	print("RELIC_PASS")
 	g.queue_free()
 	await process_frame
 	print("NEST_PASS")

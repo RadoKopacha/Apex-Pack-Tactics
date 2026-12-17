@@ -1,4 +1,4 @@
-# Amber Nest 0.2
+# Amber Nest 0.3
 Portrait Godot 4.4.1 idle game by Петър Николов. Open game/project.godot. Hold the egg to slam, tap amber cracks for crew attacks, feed helpers and merge groups of ten. Offline earnings cover up to eight hours at base production.
 
 ## Endless progression
@@ -21,3 +21,6 @@ Public domain US Fish and Wildlife Service recordings from Wikimedia Commons, tr
 Clear all six falling rocks to win a shard. Break the giant meteor with eight taps for a shard, DNA and a rush. Gold Bloom multiplies egg income eightfold for 12 seconds. The Skills view pauses falling targets while helpers keep earning.
 
 The Giants & hunters roster unlocks purchases of Velociraptor, Stegosaurus, Brachiosaurus, Spinosaurus and T. rex. Both rosters keep working together.
+
+## Relic workshop
+Tap the menu or the weapon. Each normal egg tap fills one of eight charges, a slam fills two. Swipe from the egg to spend a full charge. Storm axe grants 32 times current combo tap power plus four seconds of base crew income. Ember blade triples taps for nine seconds. Ice hammer freezes falling event targets and gives eight seconds of crew rush. Weapon and charge are saved. The workshop pauses active play.
