@@ -4,6 +4,35 @@ const E=Vector2(360,380)
 const POS=[Vector2(235,575),Vector2(574,535),Vector2(139,255),Vector2(129,436),Vector2(496,603)]
 var c=Colony.new()
 var tab=0
+var previous=0
+var chosen=0
+func exit_map():
+	tab=previous
+	feedback()
+	print("NEST_MAP_CLOSED")
+func map_point(i):
+	return Vector2([144,360,576][i%3]+[0,-24,18][int(i/3.)]*(1 if i%3==0 else (-1 if i%3==2 else 0)),354+int(i/3.)*207)
+func map_touch(p):
+	if p.y<135:
+		exit_map()
+		return
+	for i in 9:
+		if p.distance_to(map_point(i))<92:
+			chosen=i
+			feedback()
+			return
+	if p.y<1134 or p.y>1248: return
+	var j=chosen%3
+	if chosen>=6 and c.skills[chosen]:
+		if c.rank(j): transact(true)
+		else: tell("Need "+num(c.rank_cost(j))+" fossil shards")
+	elif c.skills[chosen]: tell("Already learned")
+	elif chosen>=3 and not c.skills[chosen-3]: tell("Learn "+c.SKILLS[chosen-3]+" first")
+	elif c.learn(chosen):
+		transact(true)
+		tell(c.SKILLS[chosen]+" learned")
+		print("NEST_SKILL")
+	else: tell("Need "+num(c.COSTS[chosen]-c.dna)+" more DNA")
 var press=-1
 var held=0.
 var point=E
@@ -16,7 +45,41 @@ var care=13.
 var hungry=-1
 var dish=0
 var event=0
-var wait=18.
+var wait=15.
+var impact=0.
+var damage=0
+var chain=0
+var bloom=0.
+func rock():
+	return Vector2(365+110*sin(impact*.73),168+(9.-impact)*45)
+func prize(seconds,taps,title):
+	var n=ceilf(c.rate(false)*seconds+c.tap()*taps)
+	c.gain(n)
+	tell(title+"   +"+num(n)+" DNA")
+	sparks(E,40)
+	wave=.46
+	c.save_game()
+func hit_rock():
+	damage+=1
+	sparks(rock(),12)
+	feedback(2 if damage==8 else 0)
+	if damage==8:
+		impact=0.
+		shake=.32
+		c.shards+=1
+		c.rush=12.
+		prize(120,250,"+1 shard")
+func meteor(p,k):
+	draw_set_transform(p,-.22,Vector2.ONE*k)
+	poly([Vector2(-30,0),Vector2(-21,-98),Vector2(-8,-74),Vector2(3,-131+12*sin(clock*19)),Vector2(30,0)],Color("fe6b37"))
+	poly([Vector2(-22,0),Vector2(-2,-78),Vector2(21,0)],GOLD)
+	draw_circle(Vector2.ZERO,36,Color("ffb33366"))
+	draw_circle(Vector2.ZERO,31,GOLD)
+	draw_circle(Vector2.ZERO,26,Color("8b4232"))
+	draw_circle(Vector2(-9,-7),9,Color("532e32"))
+	draw_circle(Vector2(14,1),6,Color("532e32"))
+	star(Vector2(-8,14),9,WHITE)
+	draw_set_transform(Vector2.ZERO)
 var flies=[]
 var mystery=0.
 var hits=0
@@ -29,23 +92,14 @@ var tip_time=0.
 var falling=0.
 var sleep_time=0.
 var autosave=0.
-var sounds=[]
+var audio=preload("res://sound.gd").new()
 var started=0
 func _ready():
 	font.font_names=PackedStringArray(["Arial","Roboto"])
 	font.font_weight=800
 	c.restore()
 	if c.earned>0: modal="Welcome back!"
-	for f in [385,740,130,950]:
-		var data=PackedByteArray()
-		for j in 4500:
-			var t=j/22050.
-			data.append(int(67*sin(TAU*f*t*(1.+t*1.6))*exp(-22*t)) & 255)
-		var clip=AudioStreamWAV.new()
-		clip.mix_rate=22050
-		clip.format=AudioStreamWAV.FORMAT_8_BITS
-		clip.data=data
-		sounds.append(clip)
+	add_child(audio)
 	layout()
 	get_viewport().size_changed.connect(layout)
 	print("NEST_READY")
@@ -55,13 +109,11 @@ func layout():
 func feedback(i=0):
 	if c.muted: return
 	if OS.get_name()=="Android": Input.vibrate_handheld([10,23,38,19][i])
-	var player=AudioStreamPlayer.new()
-	add_child(player)
-	player.stream=sounds[i]
-	player.volume_db=-8
-	player.finished.connect(player.queue_free)
-	player.play()
+	audio.play(i)
 func _notification(what):
+	if what==NOTIFICATION_WM_GO_BACK_REQUEST and tab==3:
+		exit_map()
+		return
 	if what==NOTIFICATION_APPLICATION_PAUSED or what==NOTIFICATION_WM_CLOSE_REQUEST or what==NOTIFICATION_WM_GO_BACK_REQUEST:
 		press=-1
 		sleep_time=Time.get_unix_time_from_system()
@@ -103,6 +155,16 @@ func pos(i):
 	var jump=sin(a*PI)
 	return r.lerp(target,a)+Vector2((1 if i==1 or i==4 else -1)*windup(i)*19,-jump*[38,4,36,13,22][i])
 func strike(i):
+	if tab==3:
+		c.gain(c.strength(i))
+		if i==3: c.aura=7.+5*c.skills[4]
+		if i==4:
+			c.frenzy+=25
+			if c.frenzy>=100:
+				c.frenzy=0
+				c.rush=9.
+		return
+	if not c.muted and tab!=3: audio.voice(i)
 	c.gain(c.strength(i))
 	anim[i]=1.
 	wob=maxf(wob,.13)
@@ -127,7 +189,7 @@ func crack(p,slam):
 	var crit=cracks<0 and p.distance_to(spot)<52
 	c.heat=minf(1.,c.heat+.065*(1.+c.skills[0]*.5))
 	c.idle=0
-	var n=c.tap()*c.combo()*(10+10*c.skills[3] if slam else 1)
+	var n=c.tap()*(8 if bloom>0 else 1)*c.combo()*(10+10*c.skills[3] if slam else 1)
 	if crit:
 		n*=(5+2*c.gene[2]+c.rare[2])*(1+c.skills[6])*pow(1.1,c.mastery[2])
 		cracks=5.
@@ -157,9 +219,13 @@ func collect(a):
 		c.idle=-10.
 		tell("AMBER FLY   •   Crew frenzy!")
 	else:
-		var n=ceilf(c.rate()*4+c.tap()*15)*(1+2*c.skills[5])
+		chain+=1
+		var n=ceilf(c.rate(false)*8+c.tap()*24)*chain*(1+2*c.skills[5])
 		c.gain(n)
-		pop(a[0],"+"+num(n))
+		pop(a[0],"×"+str(chain)+"  +"+num(n))
+		if chain==6:
+			c.shards+=1
+			prize(60,150,"Clean sweep! +1 shard")
 	sparks(a[0],16)
 	flies.erase(a)
 	feedback(3)
@@ -177,33 +243,28 @@ func touch(p,id):
 			feedback(2)
 		modal=""
 		return
+	if tab==3:
+		map_touch(p)
+		return
 	if p.y>=704:
 		if p.y<793:
+			previous=tab
 			tab=clampi(int(p.x/180),0,3)
+			if tab==3:
+				press=-1
+				tip_time=0.
+				chosen=maxi(0,c.skills.find(0))
 			feedback()
 			print("NEST_TAB_",tab)
-			return
-		if tab==3:
-			if p.y<845 or p.y>=1265: return
-			var node=clampi(int(p.x/240),0,2)+3*int((p.y-845)/140)
-			if node>=6 and c.skills[node]:
-				if c.rank(node-6):
-					transact(true)
-					tell("Permanent mastery   •   +10%")
-				else: tell("Need "+num(c.rank_cost(node-6))+" fossil shards")
-			elif c.skills[node]: tell(c.PERKS[node]+"   •   Active")
-			elif node>=3 and not c.skills[node-3]: tell("Learn "+c.SKILLS[node-3]+" first")
-			elif c.learn(node):
-				transact(true)
-				tell(c.SKILLS[node]+" unlocked!")
-				print("NEST_SKILL")
-			else: tell("Need "+num(c.COSTS[node]-c.dna)+" more DNA")
 			return
 		var i=int((p.y-793)/95)
 		if i>=5: return
 		if tab==0:
 			if c.count[i]>=10 and p.x<490: transact(c.merge(i))
-			else: transact(c.buy(i))
+			else:
+				var bought=c.buy(i)
+				transact(bought)
+				if bought and not c.muted: audio.voice(i,true)
 		elif tab==1:
 			if i<3: transact(c.upgrade(i))
 			elif i==3:
@@ -222,6 +283,9 @@ func touch(p,id):
 				transact(true)
 			else: tell("Earn shards with The Asteroid")
 		return
+	if impact>0 and p.distance_to(rock())<94:
+		hit_rock()
+		return
 	if hungry>=0 and p.distance_to(pos(hungry)-Vector2(0,75))<54:
 		c.mood[hungry]=18.
 		hungry=-1
@@ -229,7 +293,7 @@ func touch(p,id):
 		feedback(1)
 		return
 	for a in flies:
-		if p.distance_to(a[0])<50:
+		if a[1]>=0 and p.distance_to(a[0])<56:
 			collect(a)
 			return
 	if ((p-E)/Vector2(142,169)).length()<=1 and press<0:
@@ -247,13 +311,22 @@ func _input(e):
 			print("NEST_SLAM" if held>=1 else "NEST_TAP")
 			press=-1
 func spawn_event():
-	if event==2:
+	if event==3:
+		impact=9.
+		damage=0
+		feedback(2)
+	elif event==4:
+		bloom=12.
+		c.rush=12.
+		feedback(3)
+	elif event==2:
 		mystery=8.
 		hits=0
 	else:
+		chain=0
 		for j in (6 if event else 1):
 			flies.append([Vector2(70+j*109,125),-j*.52,event])
-	event=(event+1)%3
+	event=(event+1)%5
 	wait=24.-8*c.relic[1]
 func _process(dt):
 	clock+=dt
@@ -270,6 +343,8 @@ func _process(dt):
 			hungry=-1
 			flies.clear()
 			mystery=0
+			impact=0.
+			bloom=0.
 			tab=2
 			sparks(E,80)
 			shake=.38
@@ -281,12 +356,19 @@ func _process(dt):
 	shake-=dt
 	wave-=dt
 	tip_time-=dt
-	mystery-=dt
+	if tab!=3 and modal=="": mystery-=dt
 	cracks-=dt
 	if cracks<0 and cracks+dt>=0: spot=E+Vector2(randf_range(-64,64),randf_range(-83,83))
 	if cracks< -2.6-2*c.skills[2]: cracks=4.
-	wait-=dt
-	if wait<=0: spawn_event()
+	if tab!=3 and modal=="" and falling<=0:
+		wait-=dt
+		bloom-=dt
+		if impact>0:
+			impact-=dt
+			if impact<=0:
+				shake=.24
+				prize(damage*4,damage*8,"Impact")
+		if wait<=0: spawn_event()
 	care-=dt
 	if care<=0:
 		var list=[]
@@ -312,6 +394,7 @@ func _process(dt):
 			c.phase[i]-=1.
 			strike(i)
 	for a in flies.duplicate():
+		if tab==3 or modal!="": continue
 		a[1]+=dt
 		if a[1]<0: continue
 		if a[2]==0:
@@ -330,33 +413,75 @@ func _process(dt):
 		if a[3]<=0: texts.erase(a)
 	queue_redraw()
 func tree_view():
-	label(0,826,"Permanent skills   •   Tap a node to learn",22,WHITE,720)
-	draw_line(Vector2(120,837),Vector2(600,837),MINT,3,true)
-	star(Vector2(360,837),8,GOLD)
+	var colors=[GOLD,MINT,Color("ff9177")]
+	draw_rect(Rect2(0,0,720,1280),Color("0b252c"))
+	for j in 35:
+		draw_rect(Rect2(0,140+j*23,720,24),Color("17444a").lerp(Color("0b252c"),j/35.))
+	for j in 55:
+		star(Vector2((j*193)%711,148+(j*53)%747),2+sin(clock+j),Color("f7de9166"))
+	box(20,35,126,69,32,Color("235059"))
+	label(20,80,"‹  Nest",26,WHITE,126)
+	label(174,84,"Skill tree",44)
+	label(445,61,num(c.dna)+" DNA",25,GOLD,250)
+	label(445,97,num(c.shards)+" shards",21,MINT,250)
 	for j in 3:
-		var x=120+j*240
-		draw_line(Vector2(x,839),Vector2(x,1180),Color("486569"),6,true)
-		for row in 3:
-			var i=j+row*3
-			var y=845+row*140
-			var done=c.skills[i]>0
-			var locked=row>0 and not c.skills[i-3]
-			var color=[GOLD,MINT,Color("ff9880")][j]
-			var edge=Color("38575c") if locked else color
-			draw_line(Vector2(x,y-26 if row else y-9),Vector2(x,y+5),edge,6,true)
-			box(x-112,y,224,116,19,edge)
-			box(x-109,y+3,218,110,16,Color("21474c") if not done else color.darkened(.68))
-			if done and row==2:
-				label(x-111,y+33,["Tap","Crew","Crit"][j]+" Lv "+str(c.mastery[j]),22,WHITE,222)
-				label(x-111,y+65,"+10% per rank",20,color,222)
-				label(x-111,y+96,num(c.rank_cost(j))+" shards",20,MINT if c.shards>=c.rank_cost(j) else WHITE,222)
-				continue
-			label(x-111,y+33,c.SKILLS[i],23,WHITE,222)
-			label(x-111,y+65,c.PERKS[i],20,color,222)
-			var tag="Active" if done else num(c.COSTS[i])+" DNA"
-			if locked: tag="Locked"
-			label(x-111,y+96,tag,21,MINT if done or (not locked and c.dna>=c.COSTS[i]) else WHITE,222)
+		var col=colors[j]
+		var x=map_point(j).x
+		draw_line(Vector2(360,167),Vector2(x,242),col.darkened(.43),5,true)
+		draw_line(Vector2(x,240),Vector2(x,350),col.darkened(.43),5,true)
+		box(x-80,215,160,50,24,INK)
+		label(x-80,249,["TALON","HERD","AMBER"][j],22,col,160)
+		for row in 2:
+			var idx=j+row*3
+			var a=map_point(idx)
+			var b=map_point(idx+3)
+			var edge=col if c.skills[idx] else Color("476069")
+			draw_line(a,b,edge,6,true)
+			star(a.lerp(b,.68),11,edge)
+	oval(Vector2(360,180),27,36,GOLD)
+	oval(Vector2(355,175),18,26,WHITE)
+	star(Vector2(362,184),15,Color("df8432"))
+	for i in 9:
+		var p=map_point(i)
+		var col=colors[i%3]
+		var done=c.skills[i]
+		var locked=i>=3 and not c.skills[i-3]
+		if i==chosen:
+			draw_circle(p,72+sin(clock*4)*3,Color(col,.16))
+			draw_arc(p,68,0,TAU,64,WHITE,3,true)
+		draw_circle(p,58,col if not locked else Color("48636b"))
+		draw_circle(p,52,Color("102c33") if not done else col.darkened(.69))
+		if locked:
+			draw_arc(p-Vector2(0,5),15,PI,TAU,24,WHITE,5,true)
+			box(p.x-21,p.y-6,42,29,6,WHITE)
+			draw_circle(p+Vector2(0,6),4,INK)
+		else:
+			dino([0,3,2,1,4,0,3,1,2][i],p,.62,1,0.,i>=6,done>0)
+		if done:
+			draw_circle(p+Vector2(43,37),17,MINT)
+			draw_polyline(PackedVector2Array([p+Vector2(35,37),p+Vector2(41,43),p+Vector2(51,31)]),INK,4,true)
+		box(p.x-103,p.y+74,206,39,14,Color("0b252c"))
+		label(p.x-103,p.y+101,c.SKILLS[i],22,col if not locked else WHITE,206)
+	var node=chosen
+	var j=node%3
+	var done=c.skills[node]>0
+	var rank=done and node>=6
+	var locked=node>=3 and not c.skills[node-3]
+	box(18,918,684,342,36,Color("1b4248"))
+	label(40,978,c.SKILLS[node],36,WHITE,640)
+	label(40,1022,c.PERKS[node],28,colors[j],640)
+	var detail=["Build the combo ring faster","Increase every helper’s output","Keep amber cracks open longer","Hold the egg for one second","Extend the Triceratops aura","Triple meteor shower rewards","Double the critical multiplier","Make merged dinos stronger","Hatch a shiny with fewer taps"][node]
+	if rank: detail=["Tap","Crew","Crit"][j]+" mastery   Lv "+str(c.mastery[j])+"   •   +10% each rank"
+	if locked: detail="Requires "+c.SKILLS[node-3]
+	label(40,1085,tip if tip_time>0 else detail,24,GOLD if tip_time>0 else WHITE,640)
+	var action="Learn for "+num(c.COSTS[node])+" DNA"
+	if locked: action="Locked"
+	if done: action="Learned"
+	if rank: action="Rank up   •   "+num(c.rank_cost(j))+" shards"
+	box(53,1134,614,94,29,colors[j] if not locked else Color("779497"))
+	label(53,1192,action,29,INK,614)
 func drawer():
+
 	draw_rect(Rect2(0,704,720,576),Color("102c33"))
 	for i in 4:
 		var x=i*180
@@ -421,6 +546,9 @@ func drawer():
 		box(502,y+10,192,67,17,GOLD if ok else Color("315b60"))
 		label(502,y+53,price,20 if price.length()>11 else 25,INK if ok else WHITE,192)
 func _draw():
+	if tab==3 and modal=="":
+		tree_view()
+		return
 	var stage=int(c.total>=2500)+int(c.total>=30000)
 	valley(stage)
 	var offset=Vector2(sin(clock*148)*6,cos(clock*156)*4) if shake>0 else Vector2.ZERO
@@ -449,11 +577,21 @@ func _draw():
 	for a in flies:
 		if a[1]<0: continue
 		var p=a[0]
-		if a[2]: poly([p-Vector2(20,0),p-Vector2(0,71),p+Vector2(21,0)],Color.CORAL)
+		if a[2]:
+			meteor(p,1.)
+			continue
 		else:
 			for j in [-1,1]: oval(p+Vector2(j*19,-15+sin(clock*40)*6),15,9,WHITE)
 		draw_circle(p,24,Color("f89423"))
 		star(p,19,WHITE)
+	if impact>0:
+		var r=rock()
+		meteor(r,1.9)
+		box(r.x-78,r.y+73,156,15,7,INK)
+		box(r.x-75,r.y+76,(8-damage)*18.75,9,4,GOLD)
+	if bloom>0:
+		for i in 12:
+			star(E+Vector2.from_angle(clock+i*TAU/12)*191,10,GOLD)
 	for a in particles: star(a[0],8*a[2]+3,GOLD)
 	for a in texts:
 		var x=clampf(a[0].x-145,0,430)
@@ -463,7 +601,7 @@ func _draw():
 	star(Vector2(61,67),27,GOLD)
 	label(99,81,num(c.dna)+" DNA",31 if num(c.dna).length()>6 else 41)
 	label(400,60,"+"+num(c.rate())+" / sec",25,MINT,289)
-	label(400,93,["JUNGLE","VOLCANO","METEOR TWILIGHT"][stage]+"   /   v0.1",16,WHITE,289)
+	label(400,93,["JUNGLE","VOLCANO","METEOR TWILIGHT"][stage]+"   /   v0.2",16,WHITE,289)
 	box(203,128,314,49,22,INK)
 	label(207,161,"×"+str(c.combo()),26,GOLD,72)
 	label(282,159,"Frenzy",19)
@@ -477,6 +615,9 @@ func _draw():
 	if cracks<0: info="Hit the glowing crack!"
 	if tip_time>0: info=tip
 	if mystery>0: info="HATCH!   "+str(hits)+" / "+str(14-6*c.skills[8])+"   •   "+str(ceili(mystery))+"s"
+	if impact>0: info="Break the meteor!   "+str(damage)+"/8    "+str(ceili(impact))+"s"
+	if bloom>0: info="Gold bloom   •   8× taps    "+str(ceili(bloom))+"s"
+	if flies.size() and flies[0][2]: info="Meteor shower   •   "+str(chain)+"/6"
 	if charge>=1: info="Release for "+str(10+10*c.skills[3])+"×!"
 	box(87,642,546,51,25,INK)
 	label(87,676,info,23,GOLD if tip_time>0 or charge>=1 else WHITE,546)

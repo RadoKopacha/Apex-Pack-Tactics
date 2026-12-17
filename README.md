@@ -1,4 +1,4 @@
-# Amber Nest 0.1
+# Amber Nest 0.2
 Portrait Godot 4.4.1 idle game by Петър Николов. Open game/project.godot. Hold the egg to slam, tap amber cracks for crew attacks, feed helpers and merge groups of ten. Offline earnings cover up to eight hours at base production.
 
 ## Endless progression
@@ -7,6 +7,15 @@ Helpers cost ceil(base × 1.15^purchases). Every 25 copies doubles that species'
 Each Asteroid reset claims the difference between floor(cube root(lifetime DNA / 50,000)) and previously claimed levels. Each level gives one shard and a permanent additive 1% to taps and crew production. Spending shards never reduces prestige. Skills, mastery, shinies and relics survive. The bottom nodes become repeatable +10% compounding mastery purchases after unlocking them. Numbers use double precision with scientific notation for large values.
 
 ## Build
-GitHub Actions runs tests/check.gd with disposable save data and tests/phone.sh on Android 14. The APK uses a temporary debug signature and an independent application ID for 0.1. Older installs keep their own saves.
+GitHub Actions runs tests/check.gd with disposable save data and tests/phone.sh on Android 14. The APK uses a temporary debug signature and an independent application ID for 0.2. Older installs keep their own saves.
 
 Economy references [Building pricing](https://cookieclicker.wiki.gg/wiki/Buildings) and [Prestige](https://teemo.dev/game-design/cookie-clicker/wiki/mechanics/heavenly-chips/).
+## Wildlife audio
+The Android workflow runs tests/calls.py before Godot imports the project. Local builds require pip install numpy soundfile and python tests/calls.py before opening Godot to include animal calls. The game plays the samples offline. These are sound design references, not reconstructions of extinct species.
+
+Public domain US Fish and Wildlife Service recordings from Wikimedia Commons, trimmed, normalized and pitch shifted in game:
+* [Alligatorbellow1.ogg](https://commons.wikimedia.org/wiki/File:Alligatorbellow1.ogg)
+* [Loons.ogg](https://commons.wikimedia.org/wiki/File:Loons.ogg)
+
+## Events
+Clear all six falling rocks to win a shard. Break the giant meteor with eight taps for a shard, DNA and a rush. Gold Bloom multiplies egg income eightfold for 12 seconds. The Skills view pauses falling targets while helpers keep earning.
