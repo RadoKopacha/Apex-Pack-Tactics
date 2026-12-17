@@ -1,12 +1,8 @@
-# Apex: Pack Tactics
-Petar Nikolov • Петър Николов • Android 1.0
+# Apex • Dinosaur Evolution
+Петър Николов | Godot 4.4.1 | Android landscape
 
-Open game/project.godot in Godot 4.4.1. The Android workflow tests the game and publishes a signed debug APK after an Android 14 emulator run. Debug keys are temporary.
+Open game/project.godot. Use the left thumb to move across and into the valley, sprint to close the gap and hold Bite facing nearby prey. Watch out for charging Triceratops. On desktop use arrows, Shift, Space and M.
 
-Drag to move along and across the valley. The gold ground ring marks the pack's shared collision point. Tap Pounce with another finger, or use arrows and Space. Steer through an ally circle to recruit. The newest member takes the next loss. Score one point per metre, 100 per hunt and 25 per smashed rock.
+Choose Mutate for jaws, armor and stride. Lifetime food unlocks Deinonychus at 24, Carnotaurus at 76 and Tyrannosaurus rex at 165. Spending food won't delay growth. Species changes and prehistoric encounters are fictional. Models are original stylized reconstructions.
 
-Deinonychus adds speed. Stenonychosaurus extends warnings. Pachycephalosaurus clears boulders. Microraptor extends airtime. Flank Triceratops and wait for the Ankylosaurus arc to turn green. Parasaurolophus alarms scatter nearby animals. Escape tar before the meter fills. Meteor rings remain lethal in the air.
-
-The animals' distinctive features inspire these mechanics. The mixed pack, shared habitat, abilities, warning arcs, calls and attack timing are game fiction, not a reconstruction of a single ecosystem.
-
-Run the simulation tests from the repository root with Godot using --headless --path game --script ../tests/check.gd.
+Actions runs tests/check.gd in an isolated CI account, exports and verifies a temporary debug-signed APK and runs tests/phone.sh on Android 14 before publishing. The gameplay test writes a save, so only run in a disposable profile. Debug builds may require uninstalling an earlier build, which clears data.

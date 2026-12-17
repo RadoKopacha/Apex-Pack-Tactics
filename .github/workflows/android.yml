@@ -45,13 +45,13 @@ jobs:
           godot --headless --path game --import
           godot --headless --path game --script "$PWD/tests/check.gd" --quit-after 600 2>&1 | tee result.log
           grep -q RIFT_PASS result.log
-          godot --headless --path game --export-debug Android "$PWD/Apex-Pack-Tactics.apk"
+          godot --headless --path game --export-debug Android "$PWD/Apex-Evolution.apk"
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
-          "$signer" verify --verbose Apex-Pack-Tactics.apk
+          "$signer" verify --verbose Apex-Evolution.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Apex-Android
-          path: Apex-Pack-Tactics.apk
+          path: Apex-Evolution.apk
       - name: Prepare emulator
         run: |
           sudo chmod 666 /dev/kvm
@@ -79,5 +79,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "rift-$GITHUB_RUN_NUMBER" Apex-Pack-Tactics.apk --target "$GITHUB_SHA" --prerelease --title "Apex Pack Tactics 1.0" --notes "Landscape Android debug build. Drag to move and tap Pounce to hunt."
-          gh release view "rift-$GITHUB_RUN_NUMBER" --json assets --jq '.assets[].url'
+          gh release create "evolution-$GITHUB_RUN_NUMBER" Apex-Evolution.apk --target "$GITHUB_SHA" --prerelease --title "Apex Evolution 2.0" --notes "Landscape Android debug build. Move with the left pad, sprint and bite to feed. Spend food on mutations."
+          gh release view "evolution-$GITHUB_RUN_NUMBER" --json assets --jq '.assets[].url'
