@@ -1,0 +1,442 @@
+extends "res://art.gd"
+const Colony=preload("res://colony.gd")
+const E=Vector2(360,380)
+const POS=[Vector2(235,575),Vector2(574,535),Vector2(139,255),Vector2(129,436),Vector2(496,603)]
+var c=Colony.new()
+var tab=0
+var press=-1
+var held=0.
+var point=E
+var wob=0.
+var wave=0.
+var shake=0.
+var cracks=3.
+var spot=E
+var care=13.
+var hungry=-1
+var dish=0
+var event=0
+var wait=18.
+var flies=[]
+var mystery=0.
+var hits=0
+var anim=[0.,0.,0.,0.,0.]
+var particles=[]
+var texts=[]
+var modal=""
+var tip=""
+var tip_time=0.
+var falling=0.
+var sleep_time=0.
+var autosave=0.
+var sounds=[]
+var started=0
+func _ready():
+	font.font_names=PackedStringArray(["Arial","Roboto"])
+	font.font_weight=800
+	c.restore()
+	if c.earned>0: modal="Welcome back!"
+	for f in [385,740,130,950]:
+		var data=PackedByteArray()
+		for j in 4500:
+			var t=j/22050.
+			data.append(int(67*sin(TAU*f*t*(1.+t*1.6))*exp(-22*t)) & 255)
+		var clip=AudioStreamWAV.new()
+		clip.mix_rate=22050
+		clip.format=AudioStreamWAV.FORMAT_8_BITS
+		clip.data=data
+		sounds.append(clip)
+	layout()
+	get_viewport().size_changed.connect(layout)
+	print("NEST_READY")
+func layout():
+	var size=get_viewport_rect().size
+	scale=size/Vector2(720,1280)
+func feedback(i=0):
+	if c.muted: return
+	if OS.get_name()=="Android": Input.vibrate_handheld([10,23,38,19][i])
+	var player=AudioStreamPlayer.new()
+	add_child(player)
+	player.stream=sounds[i]
+	player.volume_db=-8
+	player.finished.connect(player.queue_free)
+	player.play()
+func _notification(what):
+	if what==NOTIFICATION_APPLICATION_PAUSED or what==NOTIFICATION_WM_CLOSE_REQUEST or what==NOTIFICATION_WM_GO_BACK_REQUEST:
+		press=-1
+		sleep_time=Time.get_unix_time_from_system()
+		c.save_game()
+		if what==NOTIFICATION_WM_GO_BACK_REQUEST: get_tree().quit()
+	elif what==NOTIFICATION_APPLICATION_RESUMED and sleep_time>0:
+		c.away(Time.get_unix_time_from_system()-sleep_time)
+		sleep_time=0.
+		if c.earned>0: modal="Welcome back!"
+		c.save_game()
+func num(v):
+	for i in range(5,0,-1):
+		if v>=pow(1000,i): return "%.1f%s"%[v/pow(1000,i),["","K","M","B","T","Q"][i]]
+	return str(int(v))
+func tell(s):
+	tip=s
+	tip_time=2.
+func pop(p,s,col=GOLD):
+	texts.append([p,s,col,.88])
+func sparks(p,n):
+	for j in n:
+		particles.append([p,Vector2.from_angle(randf()*TAU)*randf_range(70,360),randf_range(.27,.65)])
+func pos(i):
+	var r=POS[i]+Vector2(19*sin(clock*1.8+i),0)
+	if i==2:
+		r+=Vector2(65*sin(clock*1.7),39*cos(clock*2))
+		for a in flies:
+			if a[2]==0: return r.lerp(a[0],clampf(a[1]/3.,0,1))
+	return r.lerp(E+Vector2(0,35),anim[i]*(.66 if i==0 or i==2 else .40))
+func strike(i):
+	c.gain(c.strength(i))
+	anim[i]=1.
+	if i==1:
+		shake=.16
+		feedback(2)
+		sparks(Vector2(465,470),8)
+		pop(Vector2(508,435),"CRIT +"+num(c.strength(i)))
+	if i==3:
+		c.aura=7.
+		tell("STOMP   •   2× crew speed")
+	if i==4:
+		c.frenzy+=25
+		if c.frenzy>=100:
+			c.rush=9.
+			c.frenzy=0
+			tell("STAMPEDE   •   3× crew speed")
+func crack(p,slam):
+	var crit=cracks<0 and p.distance_to(spot)<52
+	c.heat=minf(1.,c.heat+.065)
+	c.idle=0
+	var n=c.tap()*c.combo()*(10 if slam else 1)
+	if crit:
+		n*=5+2*c.gene[2]+c.rare[2]
+		cracks=5.
+		c.burst=4.
+	if slam or crit:
+		wave=.46
+		for i in 5:
+			if c.active(i): strike(i)
+	c.gain(n)
+	wob=.32
+	sparks(p,18 if slam or crit else 6)
+	pop(p,("CRITICAL  " if crit else ("SLAM  " if slam else ""))+"+"+num(n),WHITE)
+	feedback(2 if slam else (3 if crit else 0))
+	if mystery>0:
+		hits+=1
+		if hits>=14:
+			mystery=0
+			var i=randi()%3
+			c.rare[i]+=1
+			tell("Hatched a shiny "+c.RARE[i]+"!")
+			sparks(E,40)
+			c.save_game()
+func collect(a):
+	if a[2]==0:
+		c.burst=12.
+		c.heat=1.
+		c.idle=-10.
+		tell("AMBER FLY   •   Crew frenzy!")
+	else:
+		var n=ceilf(c.rate()*4+c.tap()*15)
+		c.gain(n)
+		pop(a[0],"+"+num(n))
+	sparks(a[0],16)
+	flies.erase(a)
+	feedback(3)
+func transact(ok):
+	if ok:
+		feedback(1)
+		c.save_game()
+		print("NEST_BUY")
+	else: tell("Need more DNA or shards")
+func touch(p,id):
+	if falling>0: return
+	if modal!="":
+		if modal=="The Asteroid" and p.y>=670 and p.y<775 and p.x>360:
+			falling=1.5
+			feedback(2)
+		modal=""
+		return
+	if p.y>=704:
+		if p.y<793:
+			tab=clampi(int(p.x/240),0,2)
+			feedback()
+			print("NEST_TAB_",tab)
+			return
+		var i=int((p.y-793)/95)
+		if i>=5: return
+		if tab==0:
+			if c.count[i]>=10 and p.x<490: transact(c.merge(i))
+			else: transact(c.buy(i))
+		elif tab==1:
+			if i<3: transact(c.upgrade(i))
+			elif i==3:
+				c.muted=not c.muted
+				c.save_game()
+				feedback()
+			else:
+				if c.reward()>0: modal="The Asteroid"
+				else: tell("Earn 50K DNA this era to reset")
+		elif i>=2:
+			var j=i-2
+			if c.relic[j]>0: tell("Already active")
+			elif c.shards>=j+1:
+				c.shards-=j+1
+				c.relic[j]=1
+				transact(true)
+			else: tell("Earn shards with The Asteroid")
+		return
+	if hungry>=0 and p.distance_to(pos(hungry)-Vector2(0,75))<54:
+		c.mood[hungry]=18.
+		hungry=-1
+		tell("Fed!   2× speed for 18s")
+		feedback(1)
+		return
+	for a in flies:
+		if p.distance_to(a[0])<50:
+			collect(a)
+			return
+	if ((p-E)/Vector2(142,169)).length()<=1 and press<0:
+		press=id
+		held=0.
+		started=Time.get_ticks_msec()
+		point=p
+		wob=.14
+func _input(e):
+	if e is InputEventScreenTouch:
+		if e.pressed: touch(to_local(e.position),e.index)
+		elif e.index==press:
+			held=maxf(held,(Time.get_ticks_msec()-started)*.001)
+			if not e.canceled: crack(point,held>=1.)
+			print("NEST_SLAM" if held>=1 else "NEST_TAP")
+			press=-1
+func spawn_event():
+	if event==2:
+		mystery=8.
+		hits=0
+	else:
+		for j in (6 if event else 1):
+			flies.append([Vector2(70+j*109,125),-j*.52,event])
+	event=(event+1)%3
+	wait=24.-8*c.relic[1]
+func _process(dt):
+	clock+=dt
+	autosave+=dt
+	if autosave>6:
+		c.save_game()
+		autosave=0.
+	if press>=0: held=(Time.get_ticks_msec()-started)*.001
+	if falling>0:
+		falling-=dt
+		if falling<=0:
+			c.reset()
+			press=-1
+			hungry=-1
+			flies.clear()
+			mystery=0
+			tab=2
+			sparks(E,80)
+			shake=.38
+			c.save_game()
+			tell("New era   •   Fossil shards gained")
+	c.idle+=dt
+	if c.idle>.9: c.heat=maxf(0.,c.heat-dt*.17)
+	wob-=dt
+	shake-=dt
+	wave-=dt
+	tip_time-=dt
+	mystery-=dt
+	cracks-=dt
+	if cracks<0 and cracks+dt>=0: spot=E+Vector2(randf_range(-64,64),randf_range(-83,83))
+	if cracks< -2.6: cracks=4.
+	wait-=dt
+	if wait<=0: spawn_event()
+	care-=dt
+	if care<=0:
+		var list=[]
+		for i in 5:
+			if c.active(i): list.append(i)
+		if list.size():
+			hungry=list.pick_random()
+			dish=randi()%3
+		care=22.
+	c.aura-=dt
+	c.burst-=dt
+	c.rush-=dt
+	c.auto+=dt
+	if c.auto>=1.:
+		c.auto-=1.
+		c.gain(c.tap()*c.relic[0])
+	for i in 5:
+		c.mood[i]-=dt
+		anim[i]=maxf(0.,anim[i]-dt*3)
+		if not c.active(i): continue
+		c.phase[i]+=dt*c.speed(i)/c.DELAY[i]
+		if c.phase[i]>=1.:
+			c.phase[i]-=1.
+			strike(i)
+	for a in flies.duplicate():
+		a[1]+=dt
+		if a[1]<0: continue
+		if a[2]==0:
+			a[0]=Vector2(65+56*a[1],240+72*sin(a[1]*2))
+			if c.active(2) and a[1]>=3.: collect(a)
+		else: a[0]+=Vector2(0,134)*dt
+		if a[0].x>760 or a[0].y>677: flies.erase(a)
+	for a in particles.duplicate():
+		a[0]+=a[1]*dt
+		a[1].y+=650*dt
+		a[2]-=dt
+		if a[2]<=0: particles.erase(a)
+	for a in texts.duplicate():
+		a[0].y-=dt*109
+		a[3]-=dt
+		if a[3]<=0: texts.erase(a)
+	queue_redraw()
+func drawer():
+	draw_rect(Rect2(0,704,720,576),Color("102c33"))
+	for i in 3:
+		var x=i*240
+		box(x+8,713,224,69,21,GOLD if tab==i else Color("20444a"))
+		label(x,758,["Dinos","Upgrades","Hatchery"][i],30,INK if tab==i else WHITE,240)
+	for i in 5:
+		var y=793+i*95
+		box(13,y,694,87,19,Color("21474c"))
+		var title=""
+		var desc=""
+		var price=""
+		var ok=false
+		if tab==0:
+			dino(i,Vector2(70,y+46),.62,1,0.,c.alpha[i]>0,c.relic[2]>0)
+			title=c.NAMES[i]+"  ×"+str(c.count[i])
+			if c.alpha[i]>0: title+="  ♛"+str(c.alpha[i])
+			desc=c.TRAITS[i]+"   +"+num(c.POWER[i]*pow(1.4,c.gene[1]))+" DNA"
+			if c.count[i]>=10: desc="MERGE 10   ›   ALPHA  ×25"
+			price="Buy   "+num(c.price(i))
+			ok=c.dna>=c.price(i)
+		elif tab==1:
+			star(Vector2(66,y+44),28,[GOLD,MINT,Color.CORAL,WHITE,Color.ORANGE][i])
+			if i<3:
+				title=c.GENES[i]+"   Lv "+str(c.gene[i])
+				desc=["Double tap power","Food • +40% crew power","Critical multiplier +2"][i]
+				price=num(c.cost(i))
+				ok=c.dna>=c.cost(i)
+			elif i==3:
+				title="Sound & vibration"
+				desc="Tap to toggle feedback"
+				ok=not c.muted
+				price="On" if ok else "Off"
+			else:
+				title="The Asteroid"
+				desc="Reset for fossil shards"
+				ok=c.reward()>0
+				price="+"+str(c.reward())+" shards" if ok else "50K DNA"
+		else:
+			if i==0:
+				label(37,y+37,"Fossil shards   "+str(c.shards),30,GOLD)
+				label(37,y+69,"Catch a wobble with 14 taps to hatch a shiny",22,WHITE)
+				continue
+			if i==1:
+				for j in 3:
+					dino([0,2,3][j],Vector2(55+j*228,y+45),.43,1,0.,false,true)
+					label(96+j*228,y+36,c.RARE[j],19,MINT)
+					label(96+j*228,y+65,["Tap +25%","Crew +20%","Crit +1"][j]+" ×"+str(c.rare[j]),17)
+				continue
+			var j=i-2
+			star(Vector2(66,y+44),27,MINT)
+			title=c.RELICS[j]
+			desc=["One free tap per second","Events every 16s","Permanent neon skins"][j]
+			price="Owned" if c.relic[j] else str(j+1)+" shard"+("s" if j else "")
+			ok=c.shards>j and c.relic[j]==0
+		label(127,y+36,title,26 if title.length()<21 else 22)
+		label(127,y+67,desc,20,MINT)
+		box(502,y+10,192,67,17,GOLD if ok else Color("315b60"))
+		label(502,y+53,price,25,INK if ok else WHITE,192)
+func _draw():
+	var stage=int(c.total>=2500)+int(c.total>=30000)
+	valley(stage)
+	var offset=Vector2(sin(clock*148)*6,cos(clock*156)*4) if shake>0 else Vector2.ZERO
+	var pulse=1.+maxf(wob,0.)*.16*sin(41*wob)+(.045*sin(clock*20) if mystery>0 else 0.)
+	var charge=minf(1.,held) if press>=0 else 0.
+	shell(E+offset,sin(clock*30)*maxf(wob,0.)*.44+(.15*sin(clock*17) if mystery>0 else 0.),pulse, c.heat,charge)
+	if wave>0: draw_arc(E,160+(1.-wave/.46)*280,0,TAU,90,Color(1,1,.8,wave*2),9,true)
+	if cracks<0:
+		draw_circle(spot,41,Color("ff800080"))
+		draw_circle(spot,29,Color("ed6718"))
+		draw_polyline(PackedVector2Array([spot+Vector2(12,-29),spot+Vector2(-11,1),spot+Vector2(10,0),spot+Vector2(-9,27)]),WHITE,8,true)
+		star(spot+Vector2(13,-26),13+5*sin(clock*8),GOLD)
+	for i in [3,1,4,0,2]:
+		if not c.active(i): continue
+		var p=pos(i)+offset
+		if i==1 and c.phase[i]>.88: p.x+=sin((c.phase[i]-.88)*26)*26
+		if c.mood[i]>0 or c.rush>0 or c.aura>0: oval(p,84,48,Color("ffd03966"))
+		if i==0:
+			for j in mini(3,c.count[i]-1): dino(0,p-Vector2(48+j*49,-22+12*(j%2)),.49,1,anim[i])
+		dino(i,p,[.86,1.26,.9,1.15,1.][i]*(1.24 if c.alpha[i] else 1.),1 if p.x<360 or i==1 else -1,anim[i],c.alpha[i]>0,c.relic[2]>0)
+		if i==4 and anim[i]>0: draw_arc(p-Vector2(42,19),44-anim[i]*25,2.4,4.,20,WHITE,4)
+	if hungry>=0:
+		var p=pos(hungry)-Vector2(0,75)
+		box(p.x-49,p.y-25,98,50,24,WHITE)
+		label(p.x-49,p.y+8,["Fern","Berry","Bone"][dish],22,INK,98)
+	for a in flies:
+		if a[1]<0: continue
+		var p=a[0]
+		if a[2]: poly([p-Vector2(20,0),p-Vector2(0,71),p+Vector2(21,0)],Color.CORAL)
+		else:
+			for j in [-1,1]: oval(p+Vector2(j*19,-15+sin(clock*40)*6),15,9,WHITE)
+		draw_circle(p,24,Color("f89423"))
+		star(p,19,WHITE)
+	for a in particles: star(a[0],8*a[2]+3,GOLD)
+	for a in texts:
+		var x=clampf(a[0].x-145,0,430)
+		label(x,a[0].y-23,a[1],31,INK,290)
+		label(x,a[0].y-26,a[1],31,a[2],290)
+	box(18,19,684,98,33,INK)
+	star(Vector2(61,67),27,GOLD)
+	label(99,81,num(c.dna)+" DNA",41)
+	label(400,60,"+"+num(c.rate())+" / sec",25,MINT,289)
+	label(400,93,["JUNGLE","VOLCANO","METEOR TWILIGHT"][stage],18,WHITE,289)
+	box(203,128,314,49,22,INK)
+	label(207,161,"×"+str(c.combo()),26,GOLD,72)
+	label(282,159,"Frenzy",19)
+	box(360,146,137,14,7,Color("456260"))
+	if c.frenzy: box(360,146,c.frenzy*1.37,14,7,MINT)
+	var info="Tap the egg   •   Hold to slam"
+	if c.total>5: info="+"+num(c.tap()*c.combo())+" per tap   •   Hold to slam"
+	if c.burst>0: info="Amber boost   "+str(ceili(c.burst))+"s"
+	if c.aura>0: info="Stomp   ×2   "+str(ceili(c.aura))+"s"
+	if c.rush>0: info="Stampede   ×3   "+str(ceili(c.rush))+"s"
+	if cracks<0: info="Hit the glowing crack!"
+	if tip_time>0: info=tip
+	if mystery>0: info="HATCH!   "+str(hits)+" / 14   •   "+str(ceili(mystery))+"s"
+	if charge>=1: info="Release for 10×!"
+	box(87,642,546,51,25,INK)
+	label(87,676,info,23,GOLD if tip_time>0 or charge>=1 else WHITE,546)
+	drawer()
+	if modal!="":
+		draw_rect(Rect2(0,0,720,1280),Color("061a21bf"))
+		box(38,471,644,325,35,INK)
+		label(38,547,modal,42,GOLD,644)
+		if modal=="The Asteroid":
+			label(38,602,"Lose crew, DNA and upgrades for "+str(c.reward())+" shards?",24,WHITE,644)
+			label(38,644,"Keep shinies and relics",23,MINT,644)
+			label(39,733,"Cancel",30,WHITE,318)
+			box(365,670,292,97,26,GOLD)
+			label(365,731,"Reset",32,INK,292)
+		else:
+			label(38,634,"Crew earned +"+num(c.earned)+" DNA",32,MINT,644)
+			label(38,726,"Tap to continue",25,WHITE,644)
+	if falling>0:
+		var p=Vector2(650,-95).lerp(E,1.-falling/1.5)
+		poly([p+Vector2(-64,-56),p+Vector2(189,-308),p+Vector2(79,35)],Color.CORAL)
+		draw_circle(p,90,GOLD)
+		draw_circle(p,77,Color("9b5642"))
+		for j in [-1,1]:
+			draw_circle(p+Vector2(30*j,-20),18,WHITE)
+			draw_circle(p+Vector2(30*j,-14),9,INK)
+		oval(p+Vector2(0,31),15,19,INK)
