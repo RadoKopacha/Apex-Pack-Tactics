@@ -19,3 +19,5 @@ Public domain US Fish and Wildlife Service recordings from Wikimedia Commons, tr
 
 ## Events
 Clear all six falling rocks to win a shard. Break the giant meteor with eight taps for a shard, DNA and a rush. Gold Bloom multiplies egg income eightfold for 12 seconds. The Skills view pauses falling targets while helpers keep earning.
+
+The Giants & hunters roster unlocks purchases of Velociraptor, Stegosaurus, Brachiosaurus, Spinosaurus and T. rex. Both rosters keep working together.

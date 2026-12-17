@@ -49,4 +49,4 @@ func voice(i,force=false):
 	var now=Time.get_ticks_msec()*.001
 	if not force and (now<rest or (i==0 and randf()>.12)): return
 	rest=now+5.
-	play([5,4,5,4,5][i],[1.55,1.12,1.23,.81,.72][i],-10.)
+	play([5,4,5,4,5,5,4,5,4,4][i],[1.55,1.12,1.23,.81,.72,1.8,1.32,.56,1.04,.69][i],-10.)

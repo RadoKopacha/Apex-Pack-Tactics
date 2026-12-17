@@ -13,7 +13,7 @@ func test():
 	assert(c.dna==10)
 	g.crack(g.E,false)
 	g.crack(g.E,false)
-	g.touch(Vector2(580,820),0)
+	g.touch(Vector2(580,890),0)
 	assert(c.count[0]==1 and c.dna==0)
 	g._process(1.3)
 	assert(c.dna==1)
@@ -109,6 +109,19 @@ func test():
 		assert(econ.reward()==lv)
 	assert(g.num(1e80).contains("e"))
 	print("PRESTIGE_PASS")
+	g.c=g.Colony.new()
+	g.c.muted=true
+	g.c.gain(1e9)
+	g.tab=0
+	g.touch(Vector2(555,820),0)
+	assert(g.roster==1)
+	for j in 5:
+		g.touch(Vector2(560,893+j*84),0)
+		assert(g.c.count[j+5]==1)
+		g.strike(j+5)
+	g._process(.05)
+	assert(g.c.rate()>100000)
+	print("TEN_DINOS_PASS")
 	g.queue_free()
 	await process_frame
 	print("NEST_PASS")

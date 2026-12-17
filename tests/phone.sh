@@ -22,8 +22,10 @@ wait_for NEST_TAP
 adb shell input swipe 360 380 360 380 1500
 wait_for NEST_SLAM
 adb shell input tap 360 380
-adb shell input tap 600 830
+adb shell input tap 600 891
 wait_for NEST_BUY
+adb shell input tap 540 820
+wait_for NEST_ROSTER_1
 sleep 2
 adb exec-out screencap -p > helper.png
 adb shell input tap 270 746

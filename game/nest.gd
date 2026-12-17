@@ -1,8 +1,9 @@
 extends "res://art.gd"
 const Colony=preload("res://colony.gd")
 const E=Vector2(360,380)
-const POS=[Vector2(235,575),Vector2(574,535),Vector2(139,255),Vector2(129,436),Vector2(496,603)]
+const POS=[Vector2(209,562),Vector2(608,518),Vector2(139,255),Vector2(111,367),Vector2(486,607),Vector2(133,619),Vector2(600,411),Vector2(88,522),Vector2(596,280),Vector2(343,588)]
 var c=Colony.new()
+var roster=0
 var tab=0
 var previous=0
 var chosen=0
@@ -83,7 +84,7 @@ func meteor(p,k):
 var flies=[]
 var mystery=0.
 var hits=0
-var anim=[0.,0.,0.,0.,0.]
+var anim=[0.,0.,0.,0.,0.,0.,0.,0.,0.,0.]
 var particles=[]
 var texts=[]
 var modal=""
@@ -145,15 +146,15 @@ func windup(i):
 	var remaining=(1.-c.phase[i])*c.DELAY[i]/c.speed(i)
 	return sin(PI*clampf(1.-remaining/.34,0.,1.)) if anim[i]<=0 else 0.
 func pos(i):
-	var r=POS[i]+Vector2(19*sin(clock*1.8+i),0)
+	var r=POS[i]+Vector2(11*sin(clock*1.8+i),0)
 	if i==2:
 		r+=Vector2(65*sin(clock*1.7),39*cos(clock*2))
 		for a in flies:
 			if a[2]==0: return r.lerp(a[0],clampf(a[1]/3.,0,1))
-	var target=[Vector2(284,507),Vector2(537,503),Vector2(215,330),Vector2(198,421),Vector2(461,532)][i]
+	var target=[Vector2(284,507),Vector2(537,503),Vector2(215,330),Vector2(198,421),Vector2(461,532),Vector2(268,497),Vector2(527,405),Vector2(178,483),Vector2(543,342),Vector2(408,504)][i]
 	var a=maxf(anim[i],smoothstep(.0,.13,.13-(1.-c.phase[i])*c.DELAY[i]/c.speed(i)))
 	var jump=sin(a*PI)
-	return r.lerp(target,a)+Vector2((1 if i==1 or i==4 else -1)*windup(i)*19,-jump*[38,4,36,13,22][i])
+	return r.lerp(target,a)+Vector2((1 if i==1 or i==4 else -1)*windup(i)*19,-jump*[38,4,36,13,22,61,6,8,24,34][i])
 func strike(i):
 	if tab==3:
 		c.gain(c.strength(i))
@@ -168,9 +169,10 @@ func strike(i):
 	c.gain(c.strength(i))
 	anim[i]=1.
 	wob=maxf(wob,.13)
-	var contact=[Vector2(334,464),Vector2(443,432),Vector2(258,367),Vector2(248,397),Vector2(397,502)][i]
+	var contact=[Vector2(334,464),Vector2(443,432),Vector2(258,367),Vector2(248,397),Vector2(397,502),Vector2(303,471),Vector2(459,393),Vector2(242,395),Vector2(463,316),Vector2(345,485)][i]
 	sparks(contact,6 if i!=1 else 14)
-	if i!=1: pop(contact+Vector2([-50,0,-56,-81,41][i],[55,0,-68,12,53][i]),"+"+num(c.strength(i)),MINT)
+	if i!=1: pop(contact+Vector2([-50,0,-56,-81,41,-100,95,-75,29,25][i],[55,0,-68,12,53,30,-15,-40,-71,50][i]),"+"+num(c.strength(i)),MINT)
+	if i in [7,9]: shake=.12
 	if i==1:
 		shake=.16
 		feedback(2)
@@ -196,7 +198,7 @@ func crack(p,slam):
 		c.burst=4.
 	if slam or crit:
 		wave=.46
-		for i in 5:
+		for i in 10:
 			if c.active(i): strike(i)
 	c.gain(n)
 	wob=.32
@@ -257,9 +259,15 @@ func touch(p,id):
 			feedback()
 			print("NEST_TAB_",tab)
 			return
-		var i=int((p.y-793)/95)
+		if tab==0 and p.y<850:
+			roster=0 if p.x<360 else 1
+			feedback()
+			print("NEST_ROSTER_",roster)
+			return
+		var i=int((p.y-850)/84) if tab==0 else int((p.y-793)/95)
 		if i>=5: return
 		if tab==0:
+			i+=roster*5
 			if c.count[i]>=10 and p.x<490: transact(c.merge(i))
 			else:
 				var bought=c.buy(i)
@@ -372,7 +380,7 @@ func _process(dt):
 	care-=dt
 	if care<=0:
 		var list=[]
-		for i in 5:
+		for i in 10:
 			if c.active(i): list.append(i)
 		if list.size():
 			hungry=list.pick_random()
@@ -385,7 +393,7 @@ func _process(dt):
 	if c.auto>=1.:
 		c.auto-=1.
 		c.gain(c.tap()*c.relic[0])
-	for i in 5:
+	for i in 10:
 		c.mood[i]-=dt
 		anim[i]=maxf(0.,anim[i]-dt*3)
 		if not c.active(i): continue
@@ -490,15 +498,20 @@ func drawer():
 	if tab==3:
 		tree_view()
 		return
-	for i in 5:
-		var y=793+i*95
-		box(13,y,694,87,19,Color("21474c"))
+	if tab==0:
+		for j in 2:
+			box(13+j*350,791,343,52,16,Color("316a66") if roster==j else INK)
+			label(13+j*350,826,["First crew","Giants & hunters"][j],23,MINT if roster==j else WHITE,343)
+	for row in 5:
+		var i=row+roster*5 if tab==0 else row
+		var y=850+row*84 if tab==0 else 793+row*95
+		box(13,y,694,80 if tab==0 else 87,19,Color("21474c"))
 		var title=""
 		var desc=""
 		var price=""
 		var ok=false
 		if tab==0:
-			dino(i,Vector2(70,y+46),.62,1,0.,c.alpha[i]>0,c.relic[2]>0)
+			dino(i,Vector2(70,y+47),.47 if i==7 else .56,1,0.,c.alpha[i]>0,c.relic[2]>0)
 			title=c.NAMES[i]+"  ×"+str(c.count[i])
 			if c.alpha[i]>0: title+="  ♛"+str(c.alpha[i])
 			desc=c.TRAITS[i] if not c.active(i) else str(c.owned(i)%25)+"/25 to ×2   •   "+num(c.strength(i))+"/hit"
@@ -561,14 +574,25 @@ func _draw():
 		draw_circle(spot,29,Color("ed6718"))
 		draw_polyline(PackedVector2Array([spot+Vector2(12,-29),spot+Vector2(-11,1),spot+Vector2(10,0),spot+Vector2(-9,27)]),WHITE,8,true)
 		star(spot+Vector2(13,-26),13+5*sin(clock*8),GOLD)
-	for i in [3,1,4,0,2]:
+	for i in [3,6,8]:
+		if not c.active(i): continue
+		var d=1 if i==3 else -1
+		var a=Vector2(0 if d==1 else 720,POS[i].y+31)
+		var b=a+Vector2(212*d,0)
+		poly([a,b,b+Vector2(-27*d,26),a+Vector2(92*d,42),a+Vector2(0,94)],Color("47363a"))
+		poly([a,b,b+Vector2(-29*d,15),a+Vector2(68*d,25),a+Vector2(0,48)],Color("926245"))
+		limb(a,b,7,Color("79ad53") if stage==0 else Color("c58453"))
+		for j in 3:
+			var q=a+Vector2((22+28*j)*d,0)
+			poly([q,q+Vector2(10*d,29-j*4),q+Vector2(20*d,0)],Color("396356") if stage==0 else Color("753e39"))
+	for i in [3,1,4,0,2,5,6,7,8,9]:
 		if not c.active(i): continue
 		var p=pos(i)+offset
 		if i!=2: oval(Vector2(POS[i].x,POS[i].y+29),53,9,Color("12333755"))
 		if c.mood[i]>0 or c.rush>0 or c.aura>0: oval(p,84,48,Color("ffd03966"))
-		if i==0:
+		if i==0 and not c.active(5) and not c.active(7):
 			for j in mini(3,c.count[i]-1): dino(0,p-Vector2(48+j*49,-22+12*(j%2)),.49,1,anim[i])
-		dino(i,p,[.86,1.26,.9,1.15,1.][i]*(1.24 if c.alpha[i] else 1.),1 if p.x<360 or i==1 else -1,anim[i],c.alpha[i]>0,c.relic[2]>0,windup(i))
+		dino(i,p,[.86,1.12,.9,1.03,.96,.78,1.02,.99,.96,1.06][i]*(1.11 if c.alpha[i] else 1.),1 if p.x<360 or i in [1,6] else -1,anim[i],c.alpha[i]>0,c.relic[2]>0,windup(i))
 		if i==4 and anim[i]>0: draw_arc(p-Vector2(42,19),44-anim[i]*25,2.4,4.,20,WHITE,4)
 	if hungry>=0:
 		var p=pos(hungry)-Vector2(0,75)

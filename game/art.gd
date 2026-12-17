@@ -28,15 +28,15 @@ func limb(a,b,r,c):
 	draw_circle(a,r,c)
 	draw_circle(b,r,c)
 func dino(i,p,k,dir,act=0.,king=false,neon=false,wind=0.):
-	var base=Color(["70c963","db7948","41bcdc","a081d1","f16b52"][i]) if not neon else Color("4aefc5")
+	var base=Color(["70c963","db7948","41bcdc","a081d1","f16b52","50b4ae","85ad5d","76acd2","df8651","b85849"][i]) if not neon else Color("4aefc5")
 	var shade=base.darkened(.42)
 	var light=base.lightened(.32)
 	var belly=Color("ffe3a1")
 	var t=clock*8+p.x*.018
 	var step=sin(t)
-	var heavy=i==1 or i==3
+	var heavy=i in [1,3,6,7]
 	var flying=i==2
-	var tilt=[-.34,.06,.22,-.13,-.39][i]*act+wind*.18
+	var tilt=[-.34,.06,.22,-.13,-.39,-.56,.18,-.12,.24,.31][i]*act+wind*.18
 	draw_set_transform(p+Vector2(0,wind*8+step*1.6),dir*tilt,Vector2(k*dir,k*(1.-wind*.12)))
 	var tail=Vector2(-74,-7+step*6)
 	if i==1:
@@ -66,7 +66,7 @@ func dino(i,p,k,dir,act=0.,king=false,neon=false,wind=0.):
 				limb(knee,foot,5,col)
 				oval(foot+Vector2(4,0),10,4,col)
 				for m in 2: oval(foot+Vector2(10+m*3,1),2,3,belly)
-	var h=22 if heavy else (12 if flying else 16)
+	var h=22 if heavy or i==9 else (12 if flying else 16)
 	oval(Vector2(0,1),38,h+2,shade)
 	oval(Vector2(0,-2),38,h,base)
 	oval(Vector2(3,5),29,h*.57,belly)
@@ -91,7 +91,41 @@ func dino(i,p,k,dir,act=0.,king=false,neon=false,wind=0.):
 	elif not heavy:
 		limb(Vector2(15,3),Vector2(24,14),4,shade)
 		limb(Vector2(24,14),Vector2(32,12),3,light)
-	var head=Vector2(38,[-23,-5,-16,-11,-32][i]+sin(t*.6)*2)
+	if i==5:
+		for j in 6:
+			limb(Vector2(-44+j*4,0),Vector2(-77+j*6,7+j*2),3,shade)
+			limb(Vector2(17+j*2,8),Vector2(4+j*4,23+act*5),2,light)
+		poly([Vector2(5,31),Vector2(17,21),Vector2(14,32)],WHITE)
+	if i==6:
+		for j in 8:
+			var x=j*11-46
+			var h1=13+20*sin(j*PI/8.)
+			var b=Vector2(x,-19+absf(x)*.28)
+			poly([b-Vector2(7,0),b-Vector2(11,h1*.5),b-Vector2(6,h1),b+Vector2(7,-h1*.5),b+Vector2(5,0)],Color("e78044"))
+			limb(b,b-Vector2(5,h1*.8),1,GOLD)
+		for j in 3:
+			var root=tail+Vector2(5+j*7,1)
+			poly([root,root-Vector2(14,21+act*19),root+Vector2(5,1)],WHITE)
+	if i==8:
+		for j in 11:
+			var x=j*6-32
+			var q=Vector2(x,-10)
+			var high=30+12*sin(j*PI/10.)-absf(x)*.44
+			poly([q,q+Vector2(0,-high),q+Vector2(7,-high-1),q+Vector2(7,0)],Color("a33229") if j%2 else Color("ffbc50"))
+	var head=Vector2(38,[-23,-5,-16,-11,-32,-26,-4,-74,-22,-25][i]+sin(t*.6)*2)
+	if i==7:
+		head.x+=act*14
+		limb(Vector2(16,-5),head,12,base)
+		limb(Vector2(26,-5),head+Vector2(7,0),4,belly)
+	if i==9:
+		head.x+=7
+		oval(head,26,23,shade)
+		box(head.x-15,head.y-19,54,30,10,base)
+		oval(head+Vector2(21,12+act*11),20,7,shade)
+	if i==8:
+		limb(head,head+Vector2(49,4),7,base)
+		limb(head+Vector2(7,6),head+Vector2(49,10+act*17),4,belly)
+		draw_circle(head+Vector2(49,0),3,shade)
 	limb(Vector2(18,-3),head,11 if not heavy else 15,base)
 	if i==3:
 		for j in 9:
@@ -111,13 +145,15 @@ func dino(i,p,k,dir,act=0.,king=false,neon=false,wind=0.):
 		oval(head+Vector2(16,11+act*11),15,4,belly)
 		oval(head+Vector2(17,2),18,10,base)
 		draw_circle(head+Vector2(28,0),2,shade)
-		if i==0:
-			for m in 3: poly([head+Vector2(13+m*5,9),head+Vector2(17+m*5,9),head+Vector2(15+m*5,14)],WHITE)
+		if i in [0,5,8,9]:
+			for m in (6 if i==9 or i==8 else 3): poly([head+Vector2(13+m*5,9),head+Vector2(17+m*5,9),head+Vector2(15+m*5,14)],WHITE)
 	oval(head,19,17,base)
 	if i==3:
 		for x in [-10,4,23]:
 			var q=head+Vector2(x,-9)
 			poly([q-Vector2(5,0),q+Vector2(18,-24 if x<20 else -13),q+Vector2(7,1)],WHITE)
+	if i==5:
+		for j in 4: limb(head-Vector2(6+j*3,9),head-Vector2(22+j*4,23-j*4),3,shade)
 	var eye=head+Vector2(6,-4)
 	draw_circle(eye,8,WHITE)
 	draw_circle(eye+Vector2(2,0),5,INK)
