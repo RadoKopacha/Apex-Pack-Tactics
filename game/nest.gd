@@ -265,6 +265,7 @@ func strike_fx():
 var previous=0
 var chosen=0
 func exit_map():
+	scroll_id=-1
 	tab=previous
 	feedback()
 	print("NEST_MAP_CLOSED")
@@ -282,7 +283,7 @@ func map_touch(p):
 		tip_time=0
 		return
 	for i in range(chapter*9,chapter*9+9):
-		if p.distance_to(map_point(i))<92:
+		if map_point(i).y>=284 and map_point(i).y<=842 and p.distance_to(map_point(i))<92:
 			chosen=i
 			feedback()
 			return
@@ -513,6 +514,7 @@ func transact(ok):
 	else: tell("Need more DNA or shards")
 func touch(p,id):
 	if hold_id>=0: hold_id=-1
+	if id==scroll_id: scroll_id=-1
 	if falling>0: return
 	if modal!="":
 		if modal=="The Asteroid" and p.y>=670 and p.y<775 and p.x>360:
@@ -635,7 +637,7 @@ func _input(e):
 		if e.index==scroll_id: scroll_y=clampf(scroll_at+scroll_origin-pos2.y,0.,210.)
 	if e is InputEventScreenTouch:
 		if not e.pressed and e.index==hold_id: hold_id=-1
-		if not e.pressed and e.index==scroll_id:
+		if tab==3 and not e.pressed and e.index==scroll_id:
 			scroll_id=-1
 			var release=to_local(e.position)
 			if not e.canceled and absf(release.y-scroll_origin)<14: map_touch(release)

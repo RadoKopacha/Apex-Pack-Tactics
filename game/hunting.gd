@@ -87,7 +87,7 @@ func hunting_step(c,dt):
 			enemy-=hit*(1.+c.meat*.01)*(1.55 if armor[1]==0 else 1.)
 	if incoming<=0:
 		if dodge<=0:
-			var harm=(17+area*2)*(1. if armor[0]>0 else .62)
+			var harm=(19+area*2)*(1. if armor[0]>0 else .62)
 			if pack.has(3) or pack.has(16): harm*=.68
 			if area==1: poison=3.
 			if area==2: stamina=maxf(0,stamina-20)
@@ -179,6 +179,10 @@ func hunt_draw(c):
 			dino(FOES[area],Vector2(369,455),3.1,-1,1. if incoming<.26 else 0.,area==4)
 			for i in 3:
 				var p=weak(i)
+				if armor[i]>0:
+					for k in armor[i]:
+						var pt=p+Vector2((k-1)*24,-40)
+						poly([pt-Vector2(12,0),pt+Vector2(-4,-30),pt+Vector2(12,0)],WHITE)
 				draw_circle(p,48,GOLD if aim==i else INK)
 				label(p.x-55,p.y+9,str(armor[i]) if armor[i]>0 else "×",30,INK if aim==i else WHITE,110)
 				label(p.x-70,570,PARTS[i] if armor[i] else "Broken",23,WHITE,140)
