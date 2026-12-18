@@ -85,8 +85,8 @@ func camp(c):
 			1:
 				portrait([10,12,14][i],Vector2(115,y+69),55)
 				label(220,y+45,["Fern hollow","Lava beds","Star basin"][i],31,INK)
-				label(220,y+80,["15 min","1 hour","4 hours"][i]+("   •   Half time" if c.eras>=3 else ""),23,PINE)
-				label(220,y+113,str(i+1+c.skills[11])+(" bone   +   " if i+c.skills[11]==0 else " bones   +   ")+str(2*(i+1))+" shards   +   artifact",21,RUST)
+				label(220,y+80,str(ceili(c.trek_seconds(i)/60.))+" min",23,PINE)
+				label(220,y+113,str(i+1+c.skills[11]+c.skills[66])+(" bone   +   " if i+c.skills[11]+c.skills[66]==0 else " bones   +   ")+str(2*(i+1)+2*c.skills[26]+3*c.skills[69])+" shards   +   artifact",21,RUST)
 			2:
 				var col=Color(["648788","e6d5aa","70dcc9","c899ff","ffd258"][c.grades[i]])
 				star(Vector2(97,y+71),44,col)

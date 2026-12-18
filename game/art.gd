@@ -51,17 +51,99 @@ func figure(i,p,w,tone=Color.WHITE):
 	var size=Vector2(w,w*f[3]/f[2])
 	draw_texture_rect_region(PLATES[int(i/4.)],Rect2(p-size*.5,size),Rect2(f[0],f[1],f[2],f[3]),tone)
 
+# Skeletal skinning for the living figures. Each plate has its own hip,
+# shoulder, skull and lower jaw pivots measured in normalized plate space.
+const JOINTS=[
+	[.46,.60,.77,.24],[.43,.68,.85,.39],[.5,.57,.65,.38],[.43,.63,.77,.60],
+	[.43,.66,.85,.29],[.46,.62,.82,.22],[.42,.70,.85,.58],[.39,.64,.91,.10],
+	[.43,.59,.78,.31],[.45,.63,.79,.34],[.43,.63,.83,.26],[.44,.68,.85,.30],
+	[.44,.62,.82,.30],[.39,.58,.82,.14],[.37,.64,.75,.66],[.43,.59,.82,.31],
+	[.41,.63,.82,.28],[.4,.62,.88,.17],[.4,.62,.80,.20],[.44,.63,.83,.36]
+]
+const NX=18
+const NY=10
+var triangles=PackedInt32Array()
+var skins={}
+func build_skin(i):
+	var f=FIGURES[i]
+	var size=Vector2(159.,159.*f[3]/f[2])
+	var uv=PackedVector2Array()
+	var rest=PackedVector2Array()
+	var weights=PackedVector4Array()
+	var bones=JOINTS[i]
+	var make_faces=triangles.is_empty()
+	for y in NY+1:
+		for x in NX+1:
+			var u=x/float(NX)
+			var v=y/float(NY)
+			var q=Vector2(u,v)
+			rest.append((q-Vector2(.5,.5))*size)
+			uv.append((Vector2(f[0],f[1])+q*Vector2(f[2],f[3]))/PLATES[0].get_size())
+			var legs=smoothstep(.57,.98,v)
+			var tail=1.-smoothstep(.10,bones[0],u)
+			var neck=smoothstep(bones[1]-.12,bones[2]+.04,u)*(1.-legs)
+			var jaw=smoothstep(bones[2],.99,u)*smoothstep(bones[3]-.04,bones[3]+.12,v)
+			weights.append(Vector4(tail,neck,legs,jaw))
+			if make_faces and x<NX and y<NY:
+				var a=y*(NX+1)+x
+				var b=a+NX+1
+				triangles.append_array(PackedInt32Array([a,a+1,b,b,a+1,b+1]))
+	skins[i]=[rest,uv,weights,size]
+
+func pose(i,beat,act,wind):
+	if not skins.has(i): build_skin(i)
+	var skin=skins[i]
+	var points=skin[0].duplicate()
+	var size=skin[3]
+	var j=JOINTS[i]
+	var club=i in [1,6,16]
+	var horn=i in [3,10,11,14]
+	var long_neck=i in [7,17]
+	var tail_joint=Vector2((j[0]-.5)*size.x,-.05*size.y)
+	var shoulder=Vector2((j[1]-.5)*size.x,0)
+	var hinge=(Vector2(j[2],j[3])-Vector2(.5,.5))*size
+	var swing=sin(beat)*.14+(.47*act-.26*wind if club else .13*wind-.12*act)
+	var nod=.085*sin(beat*.87)+(.42 if long_neck else (.27 if horn else .18))*act-.24*wind
+	var bite=(.08+.06*sin(beat)+.26*wind-.08*act) if i in [0,5,8,9,10,12,15,16,19] else 0.
+	var step=sin(beat*1.65)
+	var flap=sin(beat*1.85)
+	var breath=2.2*sin(beat*.65)
+	for n in points.size():
+		var p=points[n]
+		var w=skin[2][n]
+		if i==2:
+			var reach=absf(p.y)/size.y*2.
+			p.y*=1.+reach*(.32*flap-.14)
+			p.x+=reach*reach*flap*14.
+			points[n]=p
+			continue
+		var d=Vector2(0,breath*(1.-w.z))
+		if w.x>0: d+=((p-tail_joint).rotated(swing)-(p-tail_joint))*w.x
+		if w.y>0: d+=((p-shoulder).rotated(nod)-(p-shoulder))*w.y
+		if bite and w.w>0: d+=((p-hinge).rotated(bite)-(p-hinge))*w.w
+		if w.z>0:
+			var stride=step*clampf((p.x-tail_joint.x-8.)/13.,-1.,1.)
+			d+=Vector2(stride*6.,-maxf(0.,stride)*4.)*w.z
+		points[n]=p+d
+	return points
+
 func dino(i,p,k,dir,act=0.,king=false,neon=false,wind=0.):
-	var beat=clock*(5. if i==2 else 2.8)+i
-	var pitch=sin(beat)*.023+wind*.14+act*(-.37 if i in [1,6] else .19)
-	var stretch=Vector2(1.+.066*act,1.+.016*sin(beat)-wind*.09)
+	var heavy=i in [1,3,6,7,9,14,17,19]
+	var beat=clock*(5. if i==2 else (2.1 if heavy else 3.8))+i
+	var pitch=sin(beat)*.016+wind*.09+act*(-.24 if i in [1,6,16] else .12)
 	var tone=Color.WHITE.lerp(evolved(i),.31 if neon else (.18 if era_tint else 0.))
-	draw_set_transform(p+Vector2(0,2*sin(beat)),pitch*dir,stretch*Vector2(dir*k,k))
-	figure(i,Vector2.ZERO,159,tone)
+	draw_set_transform(p+Vector2(0,2*sin(beat)),pitch*dir,Vector2(dir*k,k))
+	var points=pose(i,beat,act,wind)
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(),triangles,points,PackedColorArray([tone]),skins[i][1],PackedInt32Array(),PackedFloat32Array(),PLATES[int(i/4.)].get_rid())
 	if act>.3:
-		for j in 3:
-			var start=Vector2(84,-19+j*8)
-			draw_line(start,start+Vector2(16*act,(j-1)*6),RUST,1.8,true)
+		if i in [1,6,16]:
+			draw_arc(Vector2(-22,0),62,PI-.32,PI+act*.9,18,RUST,1.8,true)
+		elif i in [5,13,18]:
+			for claw in 3: draw_arc(Vector2(50,0),29+claw*5,-1.15,.85,16,RUST,1.8,true)
+		else:
+			for m in 3:
+				var start=Vector2(84,-19+m*8)
+				draw_line(start,start+Vector2(16*act,(m-1)*6),RUST,1.8,true)
 	if king: label(-72,-38,"α",22,RUST)
 	draw_set_transform(Vector2.ZERO)
 

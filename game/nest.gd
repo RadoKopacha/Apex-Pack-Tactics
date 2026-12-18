@@ -274,17 +274,18 @@ func unleash(delta):
 	match last_tool:
 		0:
 			n=n*(7 if c.early() else 24)+c.rate(false)*(1 if c.early() else 4)
-			tell("Shell echo   +"+num(n))
+			n*=1+c.skills[58]
 		1:
 			n*=4 if c.early() else 12
-			ember=9.
+			ember=9.+5*c.skills[55]
 			tell("Sun bloom   •   3× taps")
 		2:
 			n*=4 if c.early() else 12
-			freeze_time=8.
-			c.rush=maxf(8.,c.rush)
+			freeze_time=8.+5*c.skills[61]
+			c.rush=maxf(8.+5*c.skills[61],c.rush)
 			tell("Herd call   •   3× crew")
 	n*=1+c.skills[12]
+	if last_tool==0: tell("Shell echo   +"+num(n))
 	shell_hit(6)
 	attack_guardian(8)
 	c.gain(n)
@@ -312,7 +313,7 @@ func calls_view():
 	label(71,995,"Sound & vibration",29,INK)
 	stamp(485,938,158,84,PINE)
 	label(485,991,"Off" if c.muted else "On",32,PINE,158)
-	label(55,1078,"Lifetime DNA   "+num(c.lifetime)+"     /     v0.11",23,INK,610)
+	label(55,1078,"Lifetime DNA   "+num(c.lifetime)+"     /     v0.12",23,INK,610)
 	rule(64,1110,592)
 	label(54,1170,"Back to nest",36,RUST,612)
 func strike_fx():
@@ -334,18 +335,27 @@ func map_point(i):
 	i=i%9
 	var row=int(i/3.)
 	return Vector2(360+(i%3-1)*(204+row*17),752-216*row)
+func select_branch(k):
+	chapter=k
+	chosen=9*k
+	for id in range(chosen,chosen+9):
+		if not c.skills[id] and not c.locked(id):
+			chosen=id
+			break
+	tip_time=0.
+	feedback()
 func map_touch(p):
-	if p.y<135:
-		exit_map()
+	if p.y<115:
+		if p.x<144: exit_map()
+		elif p.x<481: select_branch(0 if p.x<307 else 4)
 		return
 	if p.y<211:
-		chapter=clampi(int(p.x/180),0,3)
-		chosen=chapter*9
-		tip_time=0
+		select_branch(clampi(int((p.x-20)/170),0,3)+(4 if chapter>=4 else 0))
 		return
 	for i in range(chapter*9,chapter*9+9):
 		if map_point(i).y>=284 and map_point(i).y<=842 and p.distance_to(map_point(i))<92:
 			chosen=i
+			tip_time=0.
 			feedback()
 			return
 	if p.y<1134 or p.y>1248: return
@@ -354,7 +364,7 @@ func map_touch(p):
 		if c.rank(j): transact(true)
 		else: tell("Need "+num(c.rank_cost(j))+" fossil shards")
 	elif c.skills[chosen]: tell("Already learned")
-	elif chosen>=3 and not c.skills[chosen-3]: tell("Learn "+c.SKILLS[chosen-3]+" first")
+	elif c.locked(chosen): tell("Learn "+c.SKILLS[chosen-3]+" first")
 	elif c.learn(chosen):
 		transact(true)
 		tell(c.SKILLS[chosen]+" learned")
@@ -395,7 +405,8 @@ func hit_rock():
 		shake=.32
 		c.shards+=1
 		c.rush=12.
-		prize(120,250,"+1 shard")
+		c.shards+=2*c.skills[68]
+		prize(120,250,"+3 shards" if c.skills[68] else "+1 shard")
 func meteor(p,k):
 	draw_set_transform(p,-.22,Vector2.ONE*k)
 	poly([Vector2(-30,0),Vector2(-21,-98),Vector2(-8,-74),Vector2(3,-131+12*sin(clock*19)),Vector2(30,0)],Color("fe6b37"))
@@ -501,14 +512,18 @@ func pos(i):
 	var a=anim[i]
 	var jump=sin(a*PI)
 	var target=contact(i)+Vector2(-dir*55,26)
-	return r.lerp(target,a)+Vector2(-dir*windup(i)*14,-jump*(35 if i in [0,5,11,12] else 11))
+	var draw_back=windup(i)
+	if i in [1,6,16]: return r.lerp(target,a)+Vector2(-dir*draw_back*19,jump*13)
+	if i in [3,10,11,14]: return r.lerp(target,a)+Vector2(-dir*draw_back*27,draw_back*9-a*6)
+	if i==2: return r.lerp(target,a)+Vector2(-dir*draw_back*18,-jump*40)
+	return r.lerp(target,a)+Vector2(-dir*draw_back*14,-jump*(41 if i in [0,5,12,13,18] else 11))
 func strike(i):
 	c.gain(c.strength(i))
-	if i==3: c.aura=7.+5*c.skills[4]+6*c.skills[31]
+	if i==3: c.aura=7.+5*c.skills[4]+6*c.skills[31]+4*c.skills[49]
 	if i==4:
 		c.frenzy+=25+25*c.skills[25]
 		if c.frenzy>=100:
-			c.rush=9.+5*c.skills[28]
+			c.rush=9.+5*c.skills[28]+6*c.skills[52]
 			c.frenzy=0
 	if crew.has(i) and not motion.has(i) and tab!=3 and page<0:
 		motion[i]=0.
@@ -525,15 +540,15 @@ func crack(p,slam):
 	c.taps+=1
 	if boss<=0: c.since+=1
 	c.power=mini(8,c.power+(2 if slam else 1)*(1+c.skills[24]))
-	var crit=cracks<0 and p.distance_to(spot)<52
+	var crit=cracks<0 and p.distance_to(spot)<52+13*c.skills[54]
 	c.heat=minf(1.,c.heat+(.032 if c.early() else .055)*(1.+c.skills[0]*.5))
 	c.idle=0
 	var n=c.tap()*(3 if ember>0 else 1)*(8 if bloom>0 else 1)*c.combo()*(c.slam_power() if slam else 1)
 	if crit:
 		n*=((3 if c.early() else 5)+2*c.gene[2]+c.rare[2])*(1+c.skills[6])*(1+c.skills[27])*pow(1.1,c.mastery[2])
 		cracks=5.
-		c.burst=4.
-	shell_hit(4 if slam else (2 if crit else 1))
+		c.burst=4.+3*c.skills[57]
+	shell_hit(4*(1+c.skills[60]) if slam else (2 if crit else 1))
 	attack_guardian(5 if slam else (3 if crit else 1))
 	if slam or crit:
 		wave=.46
@@ -674,9 +689,9 @@ func touch(p,id):
 		hit_rock()
 		return
 	if hungry>=0 and p.distance_to(pos(hungry)-Vector2(0,75))<54:
-		c.mood[hungry]=18.+12*c.skills[13]
+		c.mood[hungry]=18.+12*c.skills[13]+10*c.skills[46]
 		hungry=-1
-		tell("Fed!   "+str(2+c.skills[22])+"× speed for "+str(18+12*c.skills[13])+"s")
+		tell("Fed!   "+str(2+c.skills[22])+"× speed for "+str(18+12*c.skills[13]+10*c.skills[46])+"s")
 		feedback(1)
 		return
 	for a in flies:
@@ -710,11 +725,11 @@ func spawn_event():
 		damage=0
 		feedback(2)
 	elif event==4:
-		bloom=12.
+		bloom=12.+6*c.skills[71]
 		c.rush=12.
 		feedback(3)
 	elif event==2:
-		mystery=8.
+		mystery=8.+4*c.skills[65]
 		hits=0
 	else:
 		chain=0
@@ -754,7 +769,7 @@ func _process(dt):
 		elif c.since>=40 and impact<=0 and mystery<=0 and flies.is_empty() and press<0:
 			c.since=0
 			intro=2.3
-			boss=18.
+			boss=18.+6*c.skills[62]
 			maxhp=22+mini(30,c.wins*3)
 			hp=maxhp
 			if not c.muted: audio.voice(9,true)
@@ -795,7 +810,7 @@ func _process(dt):
 			c.save_game()
 			tell("New era   •   Fossil shards gained")
 	c.idle+=dt
-	if c.idle>.9+2*c.skills[18]: c.heat=maxf(0.,c.heat-dt*.17)
+	if c.idle>.9+2*c.skills[18]: c.heat=maxf(0.,c.heat-dt*.17*(1.-.4*c.skills[56]))
 	wob-=dt
 	shake-=dt
 	wave-=dt
@@ -862,16 +877,26 @@ func tree_view():
 	var colors=[RUST,PINE,SEPIA]
 	paper_page()
 	label(18,79,"‹ Nest",34,RUST,127)
-	label(145,85,"Evolution",56,INK,324)
-	label(456,61,num(c.dna)+" DNA",25,RUST,240)
-	label(456,96,num(c.shards)+" shards",21,PINE,240)
+	var group=int(chapter/4.)
+	var pigment=[POPPY,JADE,LAKE]
+	var headings=[["Talon","Herd","Amber"],["Attack","Defense","Rush"],["Speed","Morale","Power"],["Cracks","Calls","Heat"],["Treks","Income","Events"]][maxi(0,chapter-3)]
+	for book in 2:
+		var x=143+book*168
+		if group==book: wash(x,25,163,76,JADE if book else HONEY,.42)
+		label(x,60,["Evolution","Fieldcraft"][book],31,INK,163)
+		label(x,90,str(c.skills.slice(book*36,book*36+36).count(1))+" / 36",18,PINE,163)
+	label(484,61,num(c.dna)+" DNA",25,RUST,212)
+	label(484,97,num(c.shards)+" shards",21,PINE,212)
 	rule(26,113,666)
 	for k in 4:
-		var filled=c.skills.slice(k*9,k*9+9).count(1)
-		if k==chapter: wash(27+170*k,123,155,73,IRIS,.25)
-		if k==chapter: rule(24+170*k,202,157,RUST)
-		label(20+170*k,157,["Origins","Ancients","Wilds","Eclipse"][k],32,RUST if k==chapter else INK,170)
-		label(20+170*k,188,str(filled)+" / 9",18,SEPIA,170)
+		var section=k+4*group
+		var x=20+170*k
+		if section==chapter:
+			wash(x+7,123,155,73,IRIS,.25)
+			rule(x+6,200,158,RUST)
+		label(x,157,["Origins","Ancients","Wilds","Eclipse","Hunt","Pack","Nest","Discovery"][section],32,RUST if section==chapter else INK,170)
+		for dot in 9:
+			draw_circle(Vector2(x+29+14*dot,181),4.4,PINE if c.skills[section*9+dot] else Color("ad946c"))
 	for j in 3:
 		var root_pt=Vector2(360,891)
 		bough(root_pt,map_point(j),(j-1)*31,12,true)
@@ -879,19 +904,27 @@ func tree_view():
 			var idx=j+row*3+9*chapter
 			var a=map_point(idx)
 			var b=map_point(idx+3)
-			bough(a,b,(1 if j==0 else -1)*31,8-row*2,c.skills[idx]>0)
-		label(30+j*220,247,["Talon","Herd","Amber"][j],27,colors[j],220)
+			var bend=(1 if j==0 else -1)*31
+			bough(a,b,bend,8-row*2,c.skills[idx]>0)
+			if c.skills[idx]:
+				var t=.24+.29*fmod(clock*.72,1.)
+				star(a.lerp(b,t)+Vector2(sin(t*PI)*bend+sin(t*TAU)*7,0),7,pigment[j])
+		wash(72+j*220,213,136,42,pigment[j],.23)
+		label(30+j*220,244,headings[j],27,colors[j],220)
 	for j in 7:
 		draw_line(Vector2(360,873),Vector2(259+j*34,899-abs(3-j)*3),SEPIA,4,true)
 	for i in range(9*chapter,9*chapter+9):
 		var p=map_point(i)
 		var col=colors[i%3]
 		var done=c.skills[i]
-		var locked=i>=3 and not c.skills[i-3]
+		var locked=c.locked(i)
 		oval(p,68,53,VELLUM)
 		if not locked: oval(p,66,51,Color([POPPY,JADE,HONEY][i%3],.38 if done else .2))
-		sketch([0,3,2,1,4,0,3,1,2,10,7,11,13,6,12,9,14,8,11,5,12,10,2,7,3,4,0,8,6,14,2,1,13,5,9,10][i],p,96)
+		sketch([0,3,2,1,4,0,3,1,2,10,7,11,13,6,12,9,14,8,11,5,12,10,2,7,3,4,0,8,6,14,2,1,13,5,9,10,9,0,2,8,3,5,19,14,10,5,4,7,2,3,1,12,4,9,11,6,0,8,2,15,10,4,14,17,7,2,1,18,8,13,16,19][i],p,96)
 		if locked: oval(p,68,53,Color("f4e9d47e"))
+		if not locked and not done and c.dna>=c.COSTS[i]:
+			draw_arc(p,55,-PI,PI,44,PINE,3,true)
+			star(p+Vector2(-45,-37),10+sin(clock*4)*2,HONEY)
 		if i==chosen:
 			draw_arc(p,59+sin(clock*4)*2,-3.,2.8,56,RUST,4,true)
 			draw_arc(p+Vector2(2,2),62,1.,4.4,32,RUST,1.8,true)
@@ -910,19 +943,20 @@ func tree_view():
 	var j=node%3
 	var done=c.skills[node]>0
 	var rank=done and node>=6 and node<9
-	var locked=node>=3 and not c.skills[node-3]
+	var locked=c.locked(node)
 	rule(31,918,658)
 	label(40,978,c.SKILLS[node],44,INK,640)
 	label(40,1022,c.PERKS[node],28,colors[j],640)
-	var detail=["Build the combo ring faster","Increase every helper’s output","Keep amber cracks open longer","Hold the egg for one second","Extend the Triceratops aura","Triple meteor shower rewards","Double the critical multiplier","Make merged dinos stronger","Hatch a shiny with fewer taps","Every hit wounds a guardian twice","Earn more DNA while away","Recover an extra bone per trek","Double the DNA from swipes","Feeding boosts last longer","Improve artifact rarity rolls","Increase all manual tap yields","Improve your entire crew","Earn twice as many boss shards","Combos cool down later","Shorter gaps between attacks","Applies to new expeditions","Press and hold for a stronger slam","Feed a hungry dinosaur","Earn for four more hours away","Each tap fills two marks","Each honk fills half the meter","Extra shards on every return","Aim at glowing cracks","Extends Parasaurolophus rushes","Double the falling rock rewards","Hatch shiny eggs faster","Longer Triceratops boosts","More DNA from guardian eggs","Triples all tap income","Triples all helper income","Doubles taps and crew output"][node]
+	var detail=["Build the combo ring faster","Increase every helper’s output","Keep amber cracks open longer","Hold the egg for one second","Extend the Triceratops aura","Triple meteor shower rewards","Double the critical multiplier","Make merged dinos stronger","Hatch a shiny with fewer taps","Every hit wounds a guardian twice","Earn more DNA while away","Recover an extra bone per trek","Double the DNA from swipes","Feeding boosts last longer","Improve artifact rarity rolls","Increase all manual tap yields","Improve your entire crew","Earn twice as many boss shards","Combos cool down later","Shorter gaps between attacks","Applies to new expeditions","Press and hold for a stronger slam","Feed a hungry dinosaur","Earn for four more hours away","Each tap fills two marks","Each honk fills half the meter","Extra shards on every return","Aim at glowing cracks","Extends Parasaurolophus rushes","Double the falling rock rewards","Hatch shiny eggs faster","Longer Triceratops boosts","More DNA from guardian eggs","Triples all tap income","Triples all helper income","Doubles taps and crew output"][node] if node<36 else c.NOTES[node-36]
 	if rank: detail=["Tap","Crew","Crit"][j]+" mastery   Lv "+str(c.mastery[j])+"   •   +10% each rank"
 	if locked: detail="Requires "+c.SKILLS[node-3]
 	label(40,1085,tip if tip_time>0 else detail,24,RUST if tip_time>0 else SEPIA,640)
 	var action="Learn for "+num(c.COSTS[node])+" DNA"
 	if locked: action="Locked"
+	elif not done and c.dna<c.COSTS[node]: action="Need "+num(c.COSTS[node]-c.dna)+" more DNA"
 	if done: action="Learned"
 	if rank: action="Rank up   •   "+num(c.rank_cost(j))+" shards"
-	if not locked and (not done or rank): wash(111,1142,498,79,HONEY,.46)
+	if not locked and (not done or rank): wash(111,1142,498,79,JADE if not rank and c.dna>=c.COSTS[node] else HONEY,.46)
 	stamp(53,1134,614,94,colors[j])
 	label(53,1192,action,36,colors[j],614)
 func drawer():
@@ -1052,7 +1086,7 @@ func _draw():
 		var i=crew[slot]
 		var p=pos(i)+offset
 		var facing=1 if slot%2==0 else -1
-		if i in [1,6]: facing*=-1
+		if i in [1,6,16]: facing*=-1
 		if c.mood[i]>0: star(p+Vector2(-45,-35),11,GOLD)
 		var k=(.9 if slot>=2 else 1.08)*(1.09 if c.alpha[i] else 1.)
 		dino(i,p,k*(1.+c.stage(i)*.055),facing,anim[i],c.alpha[i]>0,c.relic[2]>0 or c.legend,windup(i))
@@ -1142,7 +1176,7 @@ func _draw():
 		dino(10+c.wins%5,Vector2(360,550),2.+z,1,sin(clock*4)*.4,true)
 		label(0,250,"NEST GUARDIAN",29,GOLD,720)
 		label(0,329,c.NAMES[10+c.wins%5],44,WHITE,720)
-		label(0,873,"Break the shell in 18 seconds",32,WHITE,720)
+		label(0,873,"Break the shell in %d seconds"%[18+6*c.skills[62]],32,WHITE,720)
 		label(0,946,"Tap to skip",24,MINT,720)
 	if modal!="":
 		draw_rect(Rect2(0,0,720,1280),Color("061a21bf"))

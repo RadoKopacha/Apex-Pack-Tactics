@@ -1,4 +1,4 @@
-# Amber Nest 0.11
+# Amber Nest 0.12
 Portrait Godot 4.4.1 idle game by Петър Николов. Open game/project.godot. Hold the egg to slam, tap amber cracks for crew attacks, feed helpers and merge groups of ten. Offline earnings cover up to eight hours at base production.
 
 ## Endless progression
@@ -52,3 +52,6 @@ Tap a species in the left margin to open its scroll. Browse all twenty with Prev
 
 ## 0.11
 Watercolor accents for tabs, purchases, dossiers, hunts and skills. Transfer progress from 0.10 through Keepsakes & saves.
+
+## 0.12
+The Skills screen now holds two books. Evolution retains the 36 original skills. Fieldcraft adds 36 skills with independently accessible Hunt, Pack, Nest and Discovery branches. Old NEST6 codes automatically expand. The illustrated dinosaurs use joint based motion with separate attack and recovery poses.

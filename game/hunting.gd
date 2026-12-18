@@ -80,8 +80,8 @@ func hunting_step(c,dt):
 	bleed-=dt
 	poison-=dt
 	incoming-=dt
-	stamina=minf(100.,stamina+dt*(6 if poison>0 else 13))
-	if bleed>0: enemy-=dt*4.
+	stamina=minf(100.,stamina+dt*((6 if poison>0 else 13)+4*c.skills[38]))
+	if bleed>0: enemy-=dt*4.*(1+c.skills[39])
 	if volley<=0:
 		var prior=enemy
 		volley=.95 if not pack.has(4) else .72
@@ -90,7 +90,7 @@ func hunting_step(c,dt):
 			if i in [9,19]: hit*=1.45
 			if i in [8,15]: bleed=2.
 			if i==5 and round_id%2==0: hit*=1.6
-			enemy-=hit*(1.+c.meat*.01)*(1.55 if armor[1]==0 else 1.)
+			enemy-=hit*(1.+.2*c.skills[36])*(1+c.skills[42] if enemy<(140.+area*85)*.25 else 1)*(1.+c.meat*.01)*(1.55 if armor[1]==0 else 1.)
 		blows.append([Vector2(360,390),"−%.1f"%(prior-enemy),0.,false])
 	if incoming<=0:
 		if dodge<=0:
@@ -99,8 +99,11 @@ func hunting_step(c,dt):
 			if area==1: poison=3.
 			if area==2: stamina=maxf(0,stamina-20)
 			if area==3: harm+=6
-			vitality-=harm
+			vitality-=harm*(1.-.2*c.skills[40])
 			flash=.28
+		elif c.skills[43]:
+			enemy-=10
+			blows.append([Vector2(360,425),"Counter  −10",0.,true])
 		round_id+=1
 		incoming=(1.34 if area==4 and round_id%2 else 4.1-area*.27)+(1.1 if armor[2]==0 else 0.)
 	if enemy<=0: finish(c,true)
@@ -132,14 +135,16 @@ func hunt_touch(c,p):
 		"fight":
 			if p.y>1035:
 				if p.x<360 and stamina>=17:
-					dodge=.88
+					dodge=.88+.3*c.skills[37]
 					stamina-=17
 				elif p.x>=360 and stamina>=40 and frenzy_hit<=0:
 					enemy-=15+4*pack.size()
 					blows.append([Vector2(360,470),"Rush  −"+str(15+4*pack.size()),0.,true])
 					bleed=4.
 					stamina-=40
-					frenzy_hit=5.
+					frenzy_hit=5.-1.5*c.skills[41]
+					if c.skills[44]:
+						for k in 3: armor[k]=maxi(0,armor[k]-1)
 			else:
 				for i in 3:
 					if p.distance_to(weak(i))<80 and stamina>=5:

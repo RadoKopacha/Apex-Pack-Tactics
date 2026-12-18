@@ -239,12 +239,21 @@ func test():
 		assert(not colors.has(g.evolved(j)))
 		colors.append(g.evolved(j))
 	g.touch(Vector2(640,750),0)
+	assert(g.chapter==4)
+	g.touch(Vector2(222,60),0)
 	g.touch(Vector2(630,150),0)
 	assert(g.chapter==3)
 	for k in 9: assert(g.map_point(k).y>=280 and g.map_point(k).y<810)
 	g.touch(g.map_point(35),0)
 	assert(g.chosen==35)
 	print("WILDS_PASS")
+	g.touch(Vector2(385,60),0)
+	for k in 4:
+		g.touch(Vector2(94+170*k,151),0)
+		assert(g.chapter==k+4)
+		for j in 9:
+			g.touch(g.map_point(j),0)
+			assert(g.chosen==(k+4)*9+j)
 	g.exit_map()
 	g.tab=0
 	g.c=g.Colony.new()
@@ -303,6 +312,45 @@ func test():
 	g.touch(Vector2(360,1170),0)
 	assert(g.detail_id==-1)
 	print("DOSSIER_PASS")
+	var classic=g.Colony.new()
+	classic.skills.resize(36)
+	classic.skills[0]=1
+	var upgraded=g.Colony.new()
+	assert(upgraded.unpack_save(classic.pack_save()))
+	assert(upgraded.skills.size()==72 and upgraded.skills[0]==1 and upgraded.skills.count(1)==1)
+	assert(upgraded.PERKS.size()==72 and upgraded.COSTS.size()==72)
+	upgraded.gain(1e14)
+	for k in range(4,8):
+		var base=k*9
+		assert(not upgraded.learn(base+3))
+		for j in 9:
+			assert(upgraded.learn(base+j))
+			assert(not upgraded.learn(base+j))
+	upgraded.heat=1.
+	assert(upgraded.combo()==5 and upgraded.trek_seconds(0)==765)
+	assert(upgraded.speed(2)==1.5 and upgraded.speed(0)==1.3)
+	upgraded.lands=1
+	assert(upgraded.land_income()==8.)
+	var copy=g.Colony.new()
+	assert(copy.unpack_save(upgraded.pack_save()) and copy.skills==upgraded.skills)
+	g.pack=[0]
+	g.area=0
+	g.begin_hunt(copy)
+	g.hunt_touch(copy,Vector2(510,1120))
+	assert(g.armor==[2,3,2] and g.frenzy_hit==3.5)
+	g.hunt_touch(copy,Vector2(90,1120))
+	var hp_before=g.enemy
+	g.incoming=.01
+	g.hunting_step(copy,.02)
+	assert(g.enemy<=hp_before-10 and g.vitality==100)
+	g.hunt=""
+	for i in 20:
+		var rest_pose=g.pose(i,0.,0.,0.)
+		var lunge=g.pose(i,1.,1.,0.)
+		assert(rest_pose.size()==209 and rest_pose!=lunge)
+		for point in lunge: assert(point.is_finite())
+	assert(g.triangles.size()==1080)
+	print("FIELDCRAFT_PASS")
 	g.queue_free()
 	await process_frame
 	print("NEST_PASS")
