@@ -1,8 +1,8 @@
-# Amber Nest 0.6
+# Amber Nest 0.6.1
 Portrait Godot 4.4.1 idle game by Петър Николов. Open game/project.godot. Hold the egg to slam, tap amber cracks for crew attacks, feed helpers and merge groups of ten. Offline earnings cover up to eight hours at base production.
 
 ## Endless progression
-Helpers cost ceil(base × 1.15^purchases). Every 25 copies doubles that species' output. Alphas count as ten original purchases. Tap, crew and critical upgrades have no designed level cap.
+Helpers cost ceil(1.30 × base × 1.15^purchases). Every 25 copies doubles that species' output. Alphas count as ten original purchases. Tap, crew and critical upgrades have no designed level cap.
 
 Each Asteroid reset claims the difference between floor(cube root(lifetime DNA / 50,000)) and previously claimed levels. Each level gives one shard and a permanent additive 1% to taps and crew production. Spending shards never reduces prestige. Skills, mastery, shinies and relics survive. The bottom nodes become repeatable +10% compounding mastery purchases after unlocking them. Numbers use double precision with scientific notation for large values.
 
@@ -40,3 +40,6 @@ Wilds and Eclipse add 18 permanent nodes after Ancients. The tree now has 36 ski
 Hunt replaces Hatchery. Select a region and up to three owned species. Tap weak points and time evasions. Horns affect damage, armor reduces automatic attacks and breaking the tail delays enemy moves. Territory income persists through ascension. Meat boosts nest output and scales boost hunt HP. The final hunt awards an eclipse skin. Ankyloraptor is a fictional hybrid.
 
 Tap a portrait for evolution and stats. Select quantity on the right, then hold a buy button for three seconds to repeat. In Upgrades, open Keepsakes & saves to copy or import a version 6 save code. Save the code outside the game before uninstalling. Version 0.5 cannot export. This APK installs separately.
+
+## 0.6.1
+Built on the 0.6 game. All hunt scenes, boost icons, controls and animated dinosaur models are drawn in GDScript. DNA prices for helpers, gene upgrades and skills use a 1.30 multiplier before rounding up. Shard costs, income, prestige thresholds and combat stats are unchanged. Transfer the NEST6 code through Upgrades → Keepsakes & saves.

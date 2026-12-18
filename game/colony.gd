@@ -9,11 +9,13 @@ const RELICS=["Auto tap","Amber lure","Wild plumage"]
 const RARE=["Suncrest","Moonwing","Starhorn"]
 const SKILLS=["Hot streak","Pack bond","Amber eyes","Hard shell","War drums","Fire rain","Deep cracks","Alpha instinct","Swift hatch","Fault line","Deep sleep","Prospector","Echo call","Long feast","Lucky find","Aftershock","Migration","Starfall","Warm shell","Quick feet","Scent trail","Hard beak","Rich diet","Long dusk","Nest song","Big lungs","Gem veins","Sharp eye","Stampede","Bright sky","Hatch song","Drumbeat","Star dust","Sun crest","Great herd","Deep time"]
 const PERKS=["Heat +50%","Crew +30%","Crit window +2s","Slam ×20","Stomp +5s","Meteor DNA ×3","Crit power ×2","Alpha ×40","Hatch in 8 taps","Boss hits +1","Offline +50%","Extra fossil","Call DNA ×2","Mood +12s","Better loot","Tap +75%","Crew +75%","Boss shards ×2","Heat holds +2s","Crew speed +20%","Treks 20% faster","Slam ×30","Meals ×3 speed","Offline cap 12h","Calls charge twice","Frenzy +25","+2 trek shards","Critical DNA ×2","Rush lasts +5s","Meteor DNA ×2","Hatch in 5 taps","Aura lasts +6s","Boss DNA ×2","Tap DNA ×3","Crew DNA ×3","All DNA ×2"]
-const COSTS=[60,180,360,1200,2400,3600,10000,18000,25000,75e3,160e3,230e3,600e3,1e6,4e6,20e6,80e6,200e6,350e6,500e6,750e6,1e9,1.5e9,2e9,3e9,5e9,8e9,12e9,20e9,30e9,45e9,65e9,90e9,120e9,160e9,250e9]
+const BASE_SKILL_COSTS=[60,180,360,1200,2400,3600,10000,18000,25000,75e3,160e3,230e3,600e3,1e6,4e6,20e6,80e6,200e6,350e6,500e6,750e6,1e9,1.5e9,2e9,3e9,5e9,8e9,12e9,20e9,30e9,45e9,65e9,90e9,120e9,160e9,250e9]
 var skills=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+func skill_cost(i):
+	return ceilf(BASE_SKILL_COSTS[i]*1.3)
 func learn(i):
-	if skills[i] or (i>=3 and not skills[i-3]) or dna<COSTS[i]: return false
-	dna-=COSTS[i]
+	if skills[i] or (i>=3 and not skills[i-3]) or dna<skill_cost(i): return false
+	dna-=skill_cost(i)
 	skills[i]=1
 	return true
 var dna=0.
@@ -69,9 +71,9 @@ var heat=0.
 var idle=0.
 var earned=0.
 func price(i):
-	return ceilf(PRICES[i]*pow(1.15,owned(i)))
+	return ceilf(1.3*PRICES[i]*pow(1.15,owned(i)))
 func cost(i):
-	return ceilf([110,260,440][i]*pow([2.6,1.9,1.75][i],gene[i]))
+	return ceilf(1.3*[110,260,440][i]*pow([2.6,1.9,1.75][i],gene[i]))
 func active(i):
 	return count[i]+alpha[i]>0
 func strength(i):
@@ -257,6 +259,7 @@ func unpack_save(code):
 	if code.length()>26000: return false
 	var pieces=code.strip_edges().split(".")
 	if pieces.size()!=3 or pieces[0]!="NEST6": return false
+	if pieces[2].length()%4!=0: return false
 	var raw=Marshalls.base64_to_utf8(pieces[2])
 	if raw.sha256_text().left(16)!=pieces[1]: return false
 	var obj=JSON.parse_string(raw)
