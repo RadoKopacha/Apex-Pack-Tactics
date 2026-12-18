@@ -121,7 +121,7 @@ static func swings(era,slot):
 	return form(era,slot)[1] in ["plates","armor"]
 static func zoom(era,slot):
 	return .84 if form(era,slot)[1] in ["giant","wing","bird"] else 1.
-const TARGETS=[6e12,18e12,54e12,162e12,486e12]
+const TARGETS=[30e12,75e12,160e12,350e12,750e12]
 static func tempo(era,slot):
 	if slot==0 and era%5==0: return 1.
 	return 1.+.04*((slot*7+era%5*3)%5-2)

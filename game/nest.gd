@@ -243,7 +243,7 @@ func calls_view():
 	label(66,994,"Sound & vibration",27,WHITE)
 	badge(485,938,158,78,JADE if not c.muted else SLATE)
 	label(485,988,"Off" if c.muted else "On",28,WHITE,158)
-	label(48,1070,"Lifetime DNA   "+num(c.lifetime)+"     /     v0.9.1",22,BONE,624)
+	label(48,1070,"Lifetime DNA   "+num(c.lifetime)+"     /     v0.7 Alpha",22,BONE,624)
 	badge(54,1110,612,94,HONEY)
 	label(54,1170,"Back to nest",32,OBSIDIAN,612)
 func strike_fx():
@@ -950,7 +950,9 @@ func drawer():
 		for j in 5:
 			var x=10+j*114
 			if roster==j: draw_line(Vector2(x+9,836),Vector2(x+100,836),BRASS,4)
-			if j==4: box(x,789,108,49,9,RUST)
+			if j==4:
+				box(x,789,108,49,9,RUST)
+				if c.ready_to_ascend(): star(Vector2(x+102,790),10,GOLD)
 			label(x,821,["Nest","Giants","Ancients","Apex","Guide"][j],20,BRASS if roster==j else WHITE,108)
 	else:
 		label(28,824,"Hold for 3s to keep upgrading",21,BONE)
@@ -973,7 +975,7 @@ func drawer():
 		emblem(i+3,Vector2(65,y+38),.76,0.)
 		if i<3:
 			title=c.GENES[i]+"    Lv "+str(c.gene[i])
-			desc=["Tap power ×2","Crew power +40%","Critical multiplier +2"][i]
+			desc=["Tap power ×2" if c.gene[0]<4 else "Tap power +32%","Crew power +40%" if c.gene[1]<3 else "Crew power +5%","Critical multiplier +2"][i]
 			price=num(c.cost(i))+" DNA"
 			ok=c.dna>=c.cost(i)
 		elif i==3:
@@ -1041,7 +1043,7 @@ func _draw():
 		var anatomy=c.Atlas.form(c.eras,i)
 		k=minf(k,(POS[slot].x if slot%2==0 else 720-POS[slot].x)/((anatomy[8]+14)*c.Atlas.scale_for(c.eras,i)))
 		if not c.Atlas.flies(c.eras,i):
-			var height=(anatomy[9]+(12 if anatomy[1] in ["armor","giant","frill","plates"] else 15)+12)*k*c.Atlas.scale_for(c.eras,i)
+			var height=(anatomy[9]*.6+30)*k*c.Atlas.scale_for(c.eras,i)
 			p.y+=(31-height)*(1.-anim[i])
 			if slot>=2:
 				var edge=Vector2(0 if slot==2 else 720,385)
@@ -1080,20 +1082,24 @@ func _draw():
 		label(x,a[0].y-23,a[1],31,INK,290)
 		label(x,a[0].y-26,a[1],31,a[2],290)
 	if swipe_fx>0: strike_fx()
-	box(16,18,578,98,28,Color("102e35"))
-	for i in 9:
-		var dx=sin(i*.79+clock)*17
-		var y=39+i*7
-		draw_line(Vector2(68-dx,y),Vector2(68+dx,y),GOLD,3,true)
-		draw_circle(Vector2(68-dx,y),4,MINT)
-		draw_circle(Vector2(68+dx,y),4,WHITE)
-	label(108,64,num(c.dna)+" DNA",30 if num(c.dna).length()>6 else 39)
-	label(110,97,"+"+num(c.rate())+" / sec",22,MINT)
-	box(385,28,187,45,19,Color("285654"))
-	label(385,59,"Fossil ready!" if c.dig_end and now()>=c.dig_end else "Field camp",23,GOLD,187)
-	label(363,94,"×"+str(c.combo())+" combo",22,GOLD,218)
-	box(608,18,96,98,29,INK)
-	for j in 3: limb(Vector2(635,50+17*j),Vector2(677,50+17*j),3,WHITE)
+	draw_rect(Rect2(0,0,720,122),FOREST)
+	draw_rect(Rect2(10,9,700,104),PAPER)
+	paper_area(Rect2(10,9,700,104))
+	draw_rect(Rect2(17,16,686,90),RULE,false,1)
+	draw_line(Vector2(369,24),Vector2(369,97),RULE,2)
+	draw_line(Vector2(587,24),Vector2(587,97),RULE,2)
+	socket(Vector2(62,61),32,FOREST)
+	for i in 8:
+		var dx=sin(i*.79+clock)*14
+		var y=40+i*6
+		draw_line(Vector2(62-dx,y),Vector2(62+dx,y),BRASS,2,true)
+		draw_circle(Vector2(62-dx,y),3,MINT)
+		draw_circle(Vector2(62+dx,y),3,WHITE)
+	engraved(98,57,num(c.dna)+" DNA",34,TYPE,261)
+	label(98,89,"+"+num(c.rate())+" / sec",21,FOREST,261)
+	engraved(378,56,"Fossil ready!" if c.dig_end and now()>=c.dig_end else "Field camp",26,RUST,199)
+	label(378,87,"×"+str(c.combo())+" combo",20,FOREST,199)
+	for j in 3: limb(Vector2(625,43+17*j),Vector2(665,43+17*j),3,TYPE)
 	if boss>0:
 		box(122,130,476,57,23,INK)
 		box(135,142,450*hp/maxhp,33,13,Color("ac4934"))
@@ -1131,11 +1137,12 @@ func _draw():
 		poly([Vector2(-13,-6),Vector2(7,-12),Vector2(14,3),Vector2(-6,13)],WHITE)
 		draw_line(Vector2(-13,-6),Vector2(7,-12),GOLD,4)
 	draw_set_transform(Vector2.ZERO)
-	slab(26,635,668,58,SLATE)
+	slab(26,635,668,58,PAPER)
+	paper_area(Rect2(37,639,646,49))
 	socket(Vector2(72,665),29,GOLD if c.power==8 else COPPER)
 	emblem(c.tool_id,Vector2(72,666),.65,.58)
-	label(112,675,info,21 if info.length()>31 else 24,GOLD if tip_time>0 or charge>=1 or c.power==8 else WHITE,474)
-	label(586,675,str(c.power)+"/8",24,MINT,86)
+	label(112,675,info,21 if info.length()>31 else 24,RUST if tip_time>0 or charge>=1 or c.power==8 else TYPE,474)
+	label(586,675,str(c.power)+"/8",24,FOREST,86)
 	drawer()
 	if intro>0:
 		draw_rect(Rect2(0,0,720,1280),Color("0a1a22dc"))
@@ -1212,7 +1219,7 @@ func shop_row(i,y):
 		label(346,y+46,"Merge 10",21,WHITE,131)
 	else:
 		label(338,y+31,"×"+str(c.count[i])+("   α"+str(c.alpha[i]) if c.alpha[i] else ""),20,INK,146)
-		label(338,y+56,str(25-c.owned(i)%25)+" to ×2",16,INK,146)
+		label(338,y+56,str(25-c.owned(i)%25)+(" to ×2" if c.owned(i)<25 else " to +25%"),16,INK,146)
 	var top=y+5+(3 if held_row else 0)
 	box(491,top,209,67,9,RUST if qty else Color("4a493d"))
 	label(497,top+26,"Buy ×"+str(qty) if qty else "Need "+num(ceilf(c.price(i)-c.dna)),18,WHITE if qty else BONE,197)
@@ -1322,9 +1329,10 @@ func plate_origin(i,x,y,s):
 	var book=subject()
 	var anatomy=book.Atlas.form(book.eras,i)
 	var factor=book.Atlas.scale_for(book.eras,i)*s
-	var drop=(anatomy[9]+26)*factor
+	var drop=(anatomy[9]*.6+30)*factor
 	if anatomy[0]=="F": drop=24
-	var shift=(anatomy[8]-anatomy[4]-anatomy[7]-book.Atlas.STUDIES[book.eras%5*20+i][2]*.74-anatomy[6]*.45)*.5*factor
+	var shift=(anatomy[8]*.92-77)*.42*factor
+	if anatomy[0]=="F": shift=0.
 	return Vector2(x+shift,y-drop)
 func era_page():
 	var book=subject()
@@ -1346,8 +1354,8 @@ func era_page():
 		var owned=book.active(j) or looking_ahead()
 		var form=book.Atlas.form(book.eras,j)
 		var origin=Vector2(x+84,y+98)
-		var size=.68 if form[1] not in ["giant","wing","bird"] else .56
-		if form[1]=="runner": size=.76
+		var size=.69 if form[1] not in ["giant","wing","bird"] else .56
+		if form[1]=="runner": size=.78
 		if form[10]=="hammer": size=.55
 		if form[1] in ["hunter","grazer","frill"]: size=minf(size,.69/book.Atlas.scale_for(book.eras,j))
 		var reach=form[8]+form[4]+form[7]+maxi(0,book.Atlas.STUDIES[age*20+j][2])+form[6]*.7
@@ -1376,7 +1384,7 @@ func era_page():
 	label(438,1080,"Prestige  +"+num(c.prestige)+"%",21,BRASS,250)
 	box(34,1099,652,9,4,Color("0c2d27"))
 	box(34,1099,maxf(2,652*minf(1.,book.total/book.next_goal())),9,4,BRASS)
-	var action="Find missing dino" if book.collected()<20 else "Return to nest"
+	var action="Ascend locked  •  Find missing dino" if book.collected()<20 else "Ascend locked  •  Earn more DNA"
 	if looking_ahead(): action="Return to "+c.AGES[c.eras%5]
 	elif book.ready_to_ascend(): action="Ascend   •   +"+num(book.reward())+" shards"
 	field_button(35,1130,650,82,action,RUST)

@@ -98,7 +98,7 @@ func test():
 	b.count[19]=1
 	assert(b.reward()==10)
 	b.reset()
-	assert(b.reward()==0 and b.next_goal()==18e12 and is_equal_approx(b.tap(),1.1))
+	assert(b.reward()==0 and b.next_goal()==75e12 and is_equal_approx(b.tap(),1.1))
 	b.gain(b.next_goal())
 	b.count.fill(1)
 	b.reset()
@@ -131,11 +131,23 @@ func test():
 			shapes[shape]=true
 		assert(world.reward()==10)
 		world.reset()
-	assert(seen.size()==100 and world.cycle()==1 and world.next_goal()==6e12)
+	assert(seen.size()==100 and world.cycle()==1 and world.next_goal()==30e12)
 	assert(world.total==0 and world.collected()==0 and world.reward()==0 and world.tap()>1.)
 	world.count.fill(1)
 	world.gain(world.next_goal()*8)
 	assert(world.reward()==20)
+	var pace=g.Colony.new()
+	pace.gain(6e12)
+	pace.count.fill(1)
+	assert(not pace.ready_to_ascend())
+	pace.gain(24e12)
+	assert(pace.ready_to_ascend() and pace.reward()==10)
+	pace.gene[1]=3
+	var first_boost=pace.strength(0)
+	pace.gene[1]=4
+	assert(is_equal_approx(1.05*first_boost,pace.strength(0)))
+	assert(is_equal_approx(2.5,pace.milestone(0,49)))
+	print("ALPHA_PACING_PASS")
 	print("ERA_PASS")
 	assert(g.num(1e80).contains("e"))
 	print("PRESTIGE_PASS")
@@ -150,7 +162,7 @@ func test():
 		assert(g.c.count[j+5]==1)
 		g.strike(j+5)
 	g._process(.05)
-	assert(g.c.rate()>100000)
+	assert(g.c.rate()>12000 and g.c.rate()<20000)
 	print("TEN_DINOS_PASS")
 	g.c=g.Colony.new()
 	g.c.muted=true

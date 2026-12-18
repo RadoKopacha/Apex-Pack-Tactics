@@ -46,8 +46,9 @@ func owned(i):
 	return count[i]+10*alpha[i]
 func multiplier():
 	return (1.25 if eras%5==4 else 1.)*(1+skills[35])*(1.+prestige*.01)*(1.+cycle()*.1)*(1.+bones.count(5)*.25+badges.count(true)*.05)
-func milestone(i):
-	return pow(2.,floor(owned(i)/25.))
+func milestone(i,extra=0):
+	var tier=floori((owned(i)+extra)/25.)
+	return 1. if tier==0 else 2.*pow(1.25,tier-1)
 func rank_cost(i):
 	return ceilf(pow(1.65,mastery[i]))
 func rank(i):
@@ -93,9 +94,9 @@ func cost(i):
 func active(i):
 	return count[i]+alpha[i]>0
 func strength(i,extra=0):
-	return (1.+meat*.01)*(1+2*skills[34])*(1.+loot[1]*.01+skills[16]*.75+(.3 if mutation==2 else 0.))*(count[i]+extra+alpha[i]*(25+15*skills[7]))*POWER[i]*Atlas.tempo(eras,i)*pow(1.4,gene[1])*(1.+rare[1]*.2)*(1.+skills[1]*.3)*pow(2.,floor((owned(i)+extra)/25.))*multiplier()*pow(1.1,mastery[1])
+	return (1.+meat*.01)*(1+2*skills[34])*(1.+loot[1]*.01+skills[16]*.75+(.3 if mutation==2 else 0.))*(count[i]+extra+alpha[i]*(25+15*skills[7]))*POWER[i]/pow(maxf(1.,PRICES[i]/10000.),0.4)*Atlas.tempo(eras,i)*pow(1.4,mini(3,gene[1]))*pow(1.05,maxi(0,gene[1]-3))*(1.+rare[1]*.2)*(1.+skills[1]*.3)*milestone(i,extra)*multiplier()*pow(1.1,mastery[1])
 func tap():
-	return (1.35 if eras%5==2 else 1.)*(1+2*skills[33])*(1.+loot[0]*.01+skills[15]*.75+(.5 if mutation==1 else 0.))*pow(2.,gene[0])*(1.+rare[0]*.25)*multiplier()*pow(1.1,mastery[0])
+	return (1.35 if eras%5==2 else 1.)*(1+2*skills[33])*(1.+loot[0]*.01+skills[15]*.75+(.5 if mutation==1 else 0.))*pow(2.,mini(4,gene[0]))*pow(1.32,maxi(0,gene[0]-4))*(1.+rare[0]*.25)*multiplier()*pow(1.1,mastery[0])
 func combo():
 	return 4 if heat>=.99 else (2 if heat>=.45 else 1)
 func speed(i):
@@ -254,7 +255,7 @@ func victory():
 	var n=2 if mutation==4 else 1
 	shards+=n*2*(1+skills[17])
 	dig((wins-1)%3,n+skills[11])
-	gain((1+skills[32])*(rate(false)*90+tap()*180)*n*(1.+loot[3]*.01))
+	gain((1+skills[32])*(rate(false)*45+tap()*90)*n*(1.+loot[3]*.01))
 	return roll()
 func fuse(i):
 	if eras<5 or grades[i]==0 or shards<5: return false
