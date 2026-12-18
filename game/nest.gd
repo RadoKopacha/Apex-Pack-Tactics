@@ -570,7 +570,7 @@ func touch(p,id):
 		return
 	if intro>0:
 		intro=0.
-		return
+		if p.y<704 or p.y>=793: return
 	if menu:
 		calls(p)
 		return
@@ -779,7 +779,7 @@ func _process(dt):
 			tell("New era   •   Fossil shards gained")
 	c.idle+=dt
 	if c.idle>.9+2*c.skills[18]: c.heat=maxf(0.,c.heat-dt*.17)
-	wob-=dt
+	wob=maxf(0.,wob-dt)
 	shake-=dt
 	wave-=dt
 	tip_time-=dt

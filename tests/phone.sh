@@ -68,8 +68,12 @@ wait_for NEST_TOOL_1
 adb shell input tap 352 1150
 adb shell input swipe 360 380 520 380 300
 wait_for NEST_STRIKE_1
+sleep 2
 adb shell input tap 633 746
+sleep 3
+if ! adb logcat -d | grep -q NEST_TAB_3; then adb shell input tap 633 746; fi
 wait_for NEST_TAB_3
+sleep 1
 adb shell input tap 144 354
 adb shell input tap 350 1180
 wait_for NEST_SKILL

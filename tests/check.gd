@@ -326,6 +326,9 @@ func test():
 	assert(g.particles.size()<=72 and g.texts.size()<=12)
 	for i in 65: g._process(1./60.)
 	assert(g.particles.is_empty() and g.texts.is_empty())
+	g.wob=.01
+	g._process(.05)
+	assert(g.wob==0.)
 	print("PERFORMANCE_PASS")
 	g.queue_free()
 	await process_frame
