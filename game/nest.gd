@@ -971,10 +971,13 @@ func _draw():
 	if hatch_fx<.27: shell(E+offset,sin(clock*30)*maxf(wob,0.)*.44+(.15*sin(clock*17) if mystery>0 else 0.),pulse*clampf(1.-hatch_fx/.27,.05,1.),c.heat,charge,stage,float(c.wear)/c.hardness(),c.mutation)
 	if wave>0: draw_arc(E,160+(1.-wave/.46)*280,0,TAU,90,Color(1,1,.8,wave*2),9,true)
 	if cracks<0:
-		draw_circle(spot,41,Color("ff800080"))
-		draw_circle(spot,29,Color("ed6718"))
-		draw_polyline(PackedVector2Array([spot+Vector2(12,-29),spot+Vector2(-11,1),spot+Vector2(10,0),spot+Vector2(-9,27)]),WHITE,8,true)
-		star(spot+Vector2(13,-26),13+5*sin(clock*8),GOLD)
+		var glow=sin(clock*6)
+		draw_circle(spot,37+glow*4,Color("f5b5345a"))
+		stamp(spot.x-42,spot.y-42,84,84,RUST)
+		var seam=PackedVector2Array([spot+Vector2(12,-29),spot+Vector2(-7,-3),spot+Vector2(6,1),spot+Vector2(-12,27)])
+		draw_polyline(seam,RUST,9,true)
+		draw_polyline(seam,Color("ffde89"),4,true)
+		star(spot+Vector2(12,-29),10+glow*4,WHITE)
 	for slot in crew.size():
 		var i=crew[slot]
 		var p=pos(i)+offset

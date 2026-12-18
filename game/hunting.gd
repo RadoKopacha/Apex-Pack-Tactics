@@ -186,13 +186,13 @@ func hunt_draw(c):
 			rule(38,133,644)
 			label(0,201,c.NAMES[FOES[area]]+"   •   "+str(ceili(timer))+"s",38,INK,720)
 			label(0,250,"Target   "+str(ceili(enemy))+" HP",28,RUST,720)
-			dino(FOES[area],Vector2(369,455),3.1,-1,1. if incoming<.26 else 0.,area==4)
+			dino(FOES[area],Vector2(369,428),2.65,-1,1. if incoming<.26 else 0.,area==4)
 			for i in 3:
 				var p=weak(i)
 				if armor[i]>0:
 					for k in armor[i]:
 						var pt=p+Vector2((k-1)*24,-40)
-						poly([pt-Vector2(12,0),pt+Vector2(-4,-30),pt+Vector2(12,0)],WHITE)
+						draw_line(pt-Vector2(3,10),pt+Vector2(3,-23),SEPIA,3,true)
 				stamp(p.x-49,p.y-48,98,96,RUST if aim==i else SEPIA)
 				label(p.x-55,p.y+9,str(armor[i]) if armor[i]>0 else "×",30,RUST if aim==i else INK,110)
 				label(p.x-70,570,PARTS[i] if armor[i] else "Broken",24,INK,140)
@@ -200,8 +200,10 @@ func hunt_draw(c):
 			label(0,642,"Evading!" if dodge>0 else (HAZARDS[area]+"   •   DODGE!" if incoming<1.1 else ("Bleeding" if bleed>0 else "Hit the red target")),26,WHITE if incoming<1.1 else INK,720)
 			for j in pack.size(): dino(pack[j],Vector2(360+(j-(pack.size()-1)*.5)*202,750-44*maxf(0,dodge)),1.,1,maxf(0,volley-.52)*2)
 			label(0,898,"Pack   "+str(ceili(vitality))+" HP",29,INK,720)
-			box(60,941,600,24,10,Color("345357"))
-			if stamina>1: box(60,941,stamina*6,24,10,MINT)
+			rule(60,942,600)
+			rule(60,963,600)
+			for tick in int(stamina):
+				draw_line(Vector2(62+tick*6,960),Vector2(66+tick*6,945+sin(tick)*2),PINE,3,true)
 			label(0,1008,"Stamina   "+str(int(stamina)),21,PINE,720)
 			for j in 2:
 				stamp(30+j*338,1050,310,155,RUST if not j else PINE)

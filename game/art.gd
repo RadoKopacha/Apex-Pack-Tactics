@@ -41,9 +41,9 @@ const OVA=preload("res://shell.jpg")
 # Figure boundaries measured in the illustrator's 560 x 700 proof.
 const FIGURES=[
 	[1,51,136,76],[141,55,139,65],[279,34,134,103],[414,42,145,82],
-	[2,183,137,91],[135,190,140,84],[275,181,141,92],[418,159,140,121],
-	[1,318,139,94],[139,323,141,89],[276,326,141,84],[418,320,138,90],
-	[1,458,139,90],[136,445,141,108],[273,452,143,98],[416,462,143,85],
+	[2,183,137,91],[139,190,136,84],[277,181,139,92],[418,159,140,121],
+	[1,318,139,94],[139,323,141,89],[280,326,137,84],[418,320,138,90],
+	[1,458,139,90],[141,445,134,108],[278,452,137,98],[416,462,143,85],
 	[1,604,136,83],[134,591,144,96],[275,596,135,90],[409,605,150,81]
 ]
 func figure(i,p,w,tone=Color.WHITE):
@@ -105,9 +105,9 @@ func shell(center,angle,pulse,heat,charge,stage,fracture,mutation=0):
 		draw_polyline(pts,Color("512d25"),4+fracture*6,true)
 		if fracture>.45: draw_polyline(PackedVector2Array([pts[2],pts[2]+Vector2.from_angle(a+1.1)*27,pts[2]+Vector2.from_angle(a+.8)*39]),Color("693722"),4,true)
 		if fracture>.3:
-			draw_polyline(pts,Color(gem,.38),12,true)
-			draw_polyline(pts,WHITE,3,true)
-			star(pts[3],7+3*sin(clock*5+j),gem)
+			draw_polyline(pts,Color("a75e2840"),9,true)
+			draw_polyline(pts,Color("f7ce82"),1.8,true)
+			star(pts[3],3+sin(clock*5+j),GOLD)
 	if mutation:
 		for i in 12:
 			var v=Vector2.from_angle(i*TAU/12)
