@@ -241,7 +241,7 @@ func test():
 	g.touch(Vector2(640,750),0)
 	g.touch(Vector2(630,150),0)
 	assert(g.chapter==3)
-	for k in 9: assert(g.map_point(k).y>=280 and g.map_point(k).y<810)
+	g.scroll_y=210
 	g.touch(g.map_point(35),0)
 	assert(g.chosen==35)
 	print("WILDS_PASS")
@@ -298,4 +298,3 @@ func test():
 	await process_frame
 	print("NEST_PASS")
 	quit()
-

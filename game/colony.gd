@@ -257,7 +257,6 @@ func unpack_save(code):
 	if code.length()>26000: return false
 	var pieces=code.strip_edges().split(".")
 	if pieces.size()!=3 or pieces[0]!="NEST6": return false
-	if pieces[2].length()%4!=0: return false
 	var raw=Marshalls.base64_to_utf8(pieces[2])
 	if raw.sha256_text().left(16)!=pieces[1]: return false
 	var obj=JSON.parse_string(raw)
@@ -283,4 +282,3 @@ func unpack_save(code):
 	if obj.trip>=0 and obj.lead<0: return false
 	for k in FIELDS: set(k,obj[k])
 	return true
-

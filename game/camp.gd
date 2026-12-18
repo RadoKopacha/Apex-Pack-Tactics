@@ -63,48 +63,48 @@ func skeleton(p,n,j):
 				if j==0: limb(head,head+Vector2(21,-22),3,col)
 	draw_set_transform(Vector2.ZERO)
 func camp(c):
-	paper_page()
-	rule(22,100,668)
-	label(20,75,"‹ Nest",26,INK,133)
-	label(173,78,"Field camp",38,INK)
-	label(447,73,str(int(minf(c.shards,999999)))+" shards",23,RUST,255)
+	draw_rect(Rect2(0,0,720,1280),Color("0c2b31"))
+	box(20,29,133,70,25,Color("21474c"))
+	label(20,75,"‹ Nest",26,WHITE,133)
+	label(173,78,"Field camp",38)
+	label(447,73,str(int(minf(c.shards,999999)))+" shards",23,GOLD,255)
 	for i in 5:
-		if page==i: rule(i*144+18,191,110,RUST)
-		label(i*144,178,["Museum","Treks","Artifacts","Eggs","Secrets"][i],21,RUST if page==i else INK,144)
-	label(24,277,["Fossil gallery","Daily expedition","Artifact vault","Egg mutations","Hidden records"][page],38,INK,672)
+		box(i*144+3,134,138,70,18,GOLD if page==i else Color("21474c"))
+		label(i*144,178,["Museum","Treks","Artifacts","Eggs","Secrets"][i],21,INK if page==i else WHITE,144)
+	label(24,277,["Fossil gallery","Daily expedition","Artifact vault","Egg mutations","Hidden records"][page],38,WHITE,672)
 	for i in [3,3,4,5,6][page]:
 		var y=316+i*(99 if page==4 else 149)
-		rule(28,y,664)
+		box(26,y,668,87 if page==4 else 136,23,Color("306360") if page==3 and c.mutation==i else Color("1b4548"))
 		match page:
 			0:
 				skeleton(Vector2(214,y+70),c.bones[i],i)
-				label(272,y+48,["Styracosaurus","Stegosaurus","Brachiosaurus"][i],29,INK)
-				label(272,y+85,str(c.bones[i])+" / 5   •   +25% when complete",21,PINE)
-				for j in 5: box(272+j*68,y+103,57,13,6,RUST if j<c.bones[i] else INK)
+				label(272,y+48,["Styracosaurus","Stegosaurus","Brachiosaurus"][i],29)
+				label(272,y+85,str(c.bones[i])+" / 5   •   +25% when complete",21,MINT)
+				for j in 5: box(272+j*68,y+103,57,13,6,GOLD if j<c.bones[i] else INK)
 			1:
-				portrait([10,12,14][i],Vector2(115,y+69),55)
-				label(220,y+45,["Fern hollow","Lava beds","Star basin"][i],31,INK)
-				label(220,y+80,["15 min","1 hour","4 hours"][i]+("   •   Half time" if c.eras>=3 else ""),23,PINE)
-				label(220,y+113,str(i+1+c.skills[11])+" bones   +   "+str(2*(i+1))+" shards   +   artifact",21,RUST)
+				dino([10,12,14][i],Vector2(115,y+72),1.,1)
+				label(220,y+45,["Fern hollow","Lava beds","Star basin"][i],31)
+				label(220,y+80,["15 min","1 hour","4 hours"][i]+("   •   Half time" if c.eras>=3 else ""),23,MINT)
+				label(220,y+113,str(i+1+c.skills[11])+" bones   +   "+str(2*(i+1))+" shards   +   artifact",21,GOLD)
 			2:
 				var col=Color(["648788","e6d5aa","70dcc9","c899ff","ffd258"][c.grades[i]])
 				star(Vector2(97,y+71),44,col)
-				label(171,y+55,c.FINDS[i],31,INK)
-				label(171,y+104,c.GRADES[c.grades[i]]+"   •   "+c.TYPES[i]+" +"+str(c.loot[i])+"%",24,SEPIA)
+				label(171,y+55,c.FINDS[i],31)
+				label(171,y+104,c.GRADES[c.grades[i]]+"   •   "+c.TYPES[i]+" +"+str(c.loot[i])+"%",24,col)
 			3:
 				oval(Vector2(100,y+65),34,47,Color(["f6ce7b","5eeae9","ff8a46","96ccff","be88ff"][i]))
 				star(Vector2(100,y+65),23,INK)
-				label(175,y+54,c.EGGS[i],30,INK)
-				label(175,y+98,c.GIFTS[i],23,PINE)
-				label(492,y+75,"Active" if i==c.mutation else ("Equip" if i<=c.wins else str(i)+(" win" if i==1 else " wins")),22,RUST,180)
+				label(175,y+54,c.EGGS[i],30)
+				label(175,y+98,c.GIFTS[i],23,MINT)
+				label(492,y+75,"Active" if i==c.mutation else ("Equip" if i<=c.wins else str(i)+(" win" if i==1 else " wins")),22,GOLD,180)
 			4:
-				label(65,y+52,c.MEDALS[i] if c.badges[i] else "Undiscovered",26,INK)
-				label(493,y+52,"+5% DNA" if c.badges[i] else "?",24,RUST,170)
+				label(65,y+52,c.MEDALS[i] if c.badges[i] else "Undiscovered",26)
+				label(493,y+52,"+5% DNA" if c.badges[i] else "?",24,GOLD,170)
 	match page:
 		0:
-			label(0,856,"Find bones on treks and in boss fights.",24,PINE,720)
-			label(0,915,"Finished skeletons boost all DNA forever.",23,INK,720)
-			relief(65,1050,590,96,Color("d4b37b"),true)
+			label(0,856,"Find bones on treks and in boss fights.",24,MINT,720)
+			label(0,915,"Finished skeletons boost all DNA forever.",23,WHITE,720)
+			box(65,1050,590,96,25,GOLD)
 			label(65,1110,"Biome music   "+("On" if c.music else "Off"),28,INK,590)
 		1:
 			var line="Choose one trek per UTC day"
@@ -112,18 +112,18 @@ func camp(c):
 				var left=maxi(0,c.due-now())
 				line=c.NAMES[c.lead]+"   "+str(ceili(left/60.))+" min left" if left else "Collect rewards"
 			elif c.day==int(now()/86400.): line="Next trek at midnight UTC"
-			relief(35,820,650,124,Color("d4b37b"),true)
+			box(35,820,650,124,30,GOLD)
 			label(35,898,line,27,INK,650)
-			label(0,1044,"Treks continue while you’re away.",22,PINE,720)
+			label(0,1044,"Treks continue while you’re away.",22,MINT,720)
 		2:
-			label(0,972,"Best finds equip automatically.",23,PINE,720)
-			label(0,1034,"Tap to fuse for 5 shards after five resets.",24,RUST,720)
-		3: label(0,1120,str(c.wins)+" wins   •   "+str(maxi(0,40-c.since))+" egg hits to guardian",23,PINE,720)
+			label(0,972,"Best finds equip automatically.",23,MINT,720)
+			label(0,1034,"Tap to fuse for 5 shards after five resets.",24,GOLD,720)
+		3: label(0,1120,str(c.wins)+" wins   •   "+str(maxi(0,40-c.since))+" egg hits to guardian",23,MINT,720)
 		4:
-			label(0,972,"Asteroid resets   "+str(c.eras),29,INK,720)
-			label(0,1032,"3 resets   •   Half-time expeditions",24,PINE,720)
-			label(0,1081,"5 resets   •   Artifact fusion",24,PINE,720)
-	if report!="": label(0,1222,report,23,RUST,720)
+			label(0,972,"Asteroid resets   "+str(c.eras),29,WHITE,720)
+			label(0,1032,"3 resets   •   Half-time expeditions",24,MINT,720)
+			label(0,1081,"5 resets   •   Artifact fusion",24,MINT,720)
+	if report!="": label(0,1222,report,23,GOLD,720)
 func shatter(p):
 	for i in 23:
 		var v=Vector2.from_angle(randf()*TAU)
@@ -152,4 +152,3 @@ func weather():
 		for i in 67:
 			var p=Vector2(fposmod(i*193-season*95,720),fmod(i*51+season*410,680))
 			draw_line(p,p+Vector2(-5,21),Color(.72,.93,1.,rain*.47),2,true)
-

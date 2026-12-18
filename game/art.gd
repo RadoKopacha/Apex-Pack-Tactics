@@ -1,5 +1,5 @@
 extends Node2D
-const INK=Color("30251e")
+const INK=Color("123337")
 const WHITE=Color("fff6d8")
 const GOLD=Color("ffd060")
 const MINT=Color("71ebaf")
@@ -12,10 +12,7 @@ func box(x,y,w,h,r,c):
 	b.set_corner_radius_all(r)
 	draw_style_box(b,Rect2(x,y,w,h))
 func label(x,y,s,n,c=WHITE,w=0):
-	var face=PEN if n>=25 else font
-	if w>0:
-		while n>12 and face.get_string_size(str(s),HORIZONTAL_ALIGNMENT_LEFT,-1,n).x>w-4: n-=1
-	draw_string(face,Vector2(x,y),str(s),HORIZONTAL_ALIGNMENT_CENTER if w else HORIZONTAL_ALIGNMENT_LEFT,w if w else -1,n,c)
+	draw_string(font,Vector2(x,y),str(s),HORIZONTAL_ALIGNMENT_CENTER if w else HORIZONTAL_ALIGNMENT_LEFT,w if w else -1,n,c)
 func oval(p,w,h,c):
 	var points=PackedVector2Array()
 	for i in 24: points.append(p+Vector2(w,h)*Vector2.from_angle(i*TAU/24))
@@ -76,10 +73,7 @@ func dino(i,p,k,dir,act=0.,king=false,neon=false,wind=0.):
 				var foot=hip+Vector2(-2+s*11,25-maxf(0,s)*7)
 				var col=shade if side==-1 else base
 				limb(hip,knee,8,col)
-				var heel=knee.lerp(foot,.65)+Vector2(-6,0)
-				limb(knee,heel,5,col)
-				limb(heel,foot,3.8,col)
-				draw_line(knee,heel,shade,1.7,true)
+				limb(knee,foot,5,col)
 				oval(foot+Vector2(4,0),10,4,col)
 				for m in 2: oval(foot+Vector2(10+m*3,1),2,3,belly)
 	var h=22 if heavy or i==9 else (12 if flying else 16)
@@ -90,16 +84,6 @@ func dino(i,p,k,dir,act=0.,king=false,neon=false,wind=0.):
 	for j in 5:
 		var x=j*11-24
 		poly([Vector2(x,-h+1),Vector2(x+6,-h),Vector2(x+2,-3+j%2*4)],shade)
-	for n in 9:
-		var q=Vector2(-29+n*6,-1+sin(n*.9)*3)
-		draw_arc(q,2.5,.1,2.7,6,shade,1,true)
-		draw_line(q+Vector2(-1,4),q+Vector2(-4,7),light,1,true)
-	if species in [0,5,13,18]:
-		for j in 8:
-			var a=Vector2(j*6-26,-11)
-			var b=a+Vector2(-16,-9-sin(j*.7+t*.4)*4)
-			poly([a,b,a+Vector2(6,-3)],shade)
-			draw_line(b,a+Vector2(4,-3),light,1.4,true)
 	if i==1:
 		for j in 7:
 			var a=Vector2(j*10-32,-20+abs(j-3)*3)
@@ -220,17 +204,9 @@ func dino(i,p,k,dir,act=0.,king=false,neon=false,wind=0.):
 	if neon:
 		for m in 3: star(Vector2(-21+m*11,-5),4,GOLD)
 	var eye=head+Vector2(6,-4)
-	draw_arc(head,18,1.1,3.8,22,shade,1.7,true)
-	for j in 5:
-		var q=head+Vector2(-12+j*4,4+j%2*4)
-		limb(q,q+Vector2(-3,4),.75,shade)
-	if fmod(clock+species*.43,3.7)<.13:
-		draw_arc(eye,6,.1,3.,10,INK,2,true)
-	else:
-		draw_circle(eye,7,INK)
-		draw_circle(eye,5.6,GOLD)
-		oval(eye+Vector2(1,0),2.6,5,INK)
-		draw_circle(eye+Vector2(2,-2),1.6,WHITE)
+	draw_circle(eye,8,WHITE)
+	draw_circle(eye+Vector2(2,0),5,INK)
+	draw_circle(eye+Vector2(3,-2),2,Color.WHITE)
 	limb(eye-Vector2(8,10+act*3),eye+Vector2(6,-8),2,shade)
 	if king:
 		var q=head-Vector2(2,16)
@@ -319,7 +295,7 @@ func shell(center,angle,pulse,heat,charge,stage,fracture,mutation=0):
 	for j in 7: draw_circle(zero,183-j*7,Color(gem,.045))
 	for j in 24:
 		var a=j*TAU/24-PI/2
-		draw_arc(zero,177,a+.025,a+.232,9,GOLD if heat>j/24. else Color("30251e78"),6,true)
+		draw_arc(zero,177,a+.025,a+.232,9,GOLD if heat>j/24. else Color("12333778"),6,true)
 	if charge>0: draw_arc(zero,164,-PI/2,TAU*charge-PI/2,100,WHITE,9,true)
 	for j in 17:
 		var pts=[]
@@ -373,108 +349,3 @@ func shell(center,angle,pulse,heat,charge,stage,fracture,mutation=0):
 		var p=Vector2.from_angle(clock*.27+i*TAU/6)*Vector2(148,162)
 		star(p,5+3*sin(clock*3+i),WHITE)
 	draw_set_transform(zero)
-
-
-const FACES=preload("res://portraits.jpg")
-func portrait(id,p,r):
-	draw_arc(p,r+3,-2.9,2.4,48,SEPIA,1.5,true)
-	draw_arc(p+Vector2(1,-1),r+5,1.8,4.2,28,RUST,1,true)
-	var verts=PackedVector2Array()
-	var uv=PackedVector2Array()
-	for n in 48:
-		var v=Vector2.from_angle(n*TAU/48.)
-		verts.append(p+v*r*(1.+.017*sin(n*14.)))
-		uv.append((Vector2(id%4,floori(id/4.))+Vector2(.5,.47)+v*.468)/Vector2(4,5))
-	draw_polygon(verts,PackedColorArray([Color("fff5dd")]),uv,FACES)
-	draw_arc(p,r,-PI,-.3,36,SEPIA,1,true)
-
-func relief(x,y,w,h,tone,wood=false):
-	var b=minf(h*.19,15.)
-	var path=PackedVector2Array([Vector2(x+b,y),Vector2(x+w-b,y),Vector2(x+w,y+b),Vector2(x+w,y+h-b),Vector2(x+w-b,y+h),Vector2(x+b,y+h),Vector2(x,y+h-b),Vector2(x,y+b),Vector2(x+b,y)])
-	draw_polyline(path,Color("32251d"),7,true)
-	draw_colored_polygon(path,tone)
-	draw_polyline(path.slice(2,7),tone.darkened(.42),6,true)
-	draw_polyline(path.slice(0,3),tone.lightened(.33),4,true)
-	if wood:
-		for n in 6:
-			var line=PackedVector2Array()
-			for m in 17:
-				line.append(Vector2(x+b+(w-2*b)*m/16.,y+h*(n+1)/7.+sin(m*.7+n+x)*2))
-			draw_polyline(line,Color("34160227"),1.8,true)
-		for edge in [x+10,x+w-10]:
-			draw_circle(Vector2(edge,y+h*.5),4,Color("402317"))
-			draw_circle(Vector2(edge,y+h*.5-1),2,Color("e1b572"))
-	else:
-		for anchor in [Vector2(x+b,y+2),Vector2(x+w-b,y+h-2)]:
-			var sign_x=1 if anchor.x<x+w/2 else -1
-			draw_polyline(PackedVector2Array([anchor,anchor+Vector2(11,8)*sign_x,anchor+Vector2(7,11)*sign_x,anchor+Vector2(19,19)*sign_x]),tone.darkened(.35),2,true)
-
-func hit_text(p,s,col,age,critical):
-	var opacity=clampf((.88-age)*4.,0.,1.)
-	var pulse=sin(minf(1.,age*5)*PI)
-	var size=int((40 if critical else 29)+pulse*(12 if critical else 5))
-	size=mini(size,int(610./maxi(1,s.length())))
-	var at=Vector2(clampf(p.x,202,518),p.y-25)
-	if critical:
-		for side in [-1,1]:
-			star(at+Vector2(side*(165+22*pulse),-15),12+8*pulse,Color(GOLD,opacity))
-	draw_string_outline(PEN,at-Vector2(200,0),s,HORIZONTAL_ALIGNMENT_CENTER,400,size,10 if critical else 7,Color(Color("832911" if critical else "132b29"),opacity))
-	draw_string(PEN,at-Vector2(200,0),s,HORIZONTAL_ALIGNMENT_CENTER,400,size,Color(GOLD if critical else col,opacity))
-
-const PEN=preload("res://ink.ttf")
-const SEPIA=Color("634328")
-const RUST=Color("913b1f")
-const PINE=Color("245447")
-const VELLUM=Color("eed49e")
-var grain:NoiseTexture2D
-func rule(x,y,w,col=SEPIA):
-	var pts=PackedVector2Array()
-	for i in 25:
-		pts.append(Vector2(x+w*i/24.,y+sin(i*.46+x)*.8+cos(y+i*3.)*.45))
-	draw_polyline(pts,col,1.4,true)
-
-func paper_page(y=0):
-	if not grain:
-		grain=NoiseTexture2D.new()
-		var noise=FastNoiseLite.new()
-		noise.frequency=.026
-		noise.fractal_octaves=5
-		grain.noise=noise
-		var ramp=Gradient.new()
-		ramp.colors=PackedColorArray([Color("bb8243"),Color("f1d59f"),Color("ffefc9")])
-		ramp.offsets=PackedFloat32Array([0.,.39,1.])
-		grain.color_ramp=ramp
-	var rect=Rect2(0,y,720,1280-y)
-	draw_rect(rect,VELLUM)
-	if grain.get_rid().is_valid():
-		draw_texture_rect(grain,rect,false,Color(1,1,1,.75))
-	for i in 14:
-		draw_rect(rect.grow(-i),Color("6539140d"),false,2)
-	for i in 150:
-		var q=Vector2(10+i*173%700,y+(i*i*31+57*i)%(1280-y))
-		draw_circle(q,.45+i%3*.38,Color("59280a30"))
-	rule(14,y+11,692)
-	rule(17,y+15,686)
-	draw_line(Vector2(19,y+18),Vector2(19,1277),Color("90482560"),1.4)
-	draw_line(Vector2(700,y+18),Vector2(700,1277),Color("90482560"),1.4)
-	for i in range(y+61,1279,105):
-		draw_circle(Vector2(13,i),5,INK)
-		limb(Vector2(0,i+5),Vector2(12,i),2.7,Color("945122"))
-
-func bough(a,b,bend,thick,alive):
-	var prev=a
-	var ink=PINE if alive else SEPIA
-	for n in range(1,25):
-		var t=n/24.
-		var q=a.lerp(b,t)+Vector2(sin(t*PI)*bend+sin(t*TAU)*7,0)
-		var radius=thick*(1.-t*.52)
-		limb(prev,q,radius,ink)
-		draw_line(prev-Vector2(radius*.55,0),q-Vector2(radius*.55,0),VELLUM,1,true)
-		if n in [8,11,14,16]:
-			var wind=sin(clock*1.7+n)*3
-			var tip=q+Vector2((37+wind)*(1 if n%3 else -1),-26+wind)
-			var mid=q.lerp(tip,.55)
-			var off=(tip-q).orthogonal()*.17
-			poly([q,mid-off,tip,mid+off],ink)
-			draw_line(q,tip,VELLUM,1,true)
-		prev=q
