@@ -69,7 +69,6 @@ func camp(c):
 	label(173,78,"Field camp",38,INK)
 	label(447,73,str(int(minf(c.shards,999999)))+" shards",23,RUST,255)
 	for i in 5:
-		if page==i: wash(i*144+10,140,124,52,PAINT[i],.35)
 		if page==i: rule(i*144+18,191,110,RUST)
 		label(i*144,178,["Museum","Treks","Artifacts","Eggs","Secrets"][i],21,RUST if page==i else INK,144)
 	label(24,277,["Fossil gallery","Daily expedition","Artifact vault","Egg mutations","Hidden records"][page],38,INK,672)
@@ -85,8 +84,8 @@ func camp(c):
 			1:
 				portrait([10,12,14][i],Vector2(115,y+69),55)
 				label(220,y+45,["Fern hollow","Lava beds","Star basin"][i],31,INK)
-				label(220,y+80,str(ceili(c.trek_seconds(i)/60.))+" min",23,PINE)
-				label(220,y+113,str(i+1+c.skills[11]+c.skills[66])+(" bone   +   " if i+c.skills[11]+c.skills[66]==0 else " bones   +   ")+str(2*(i+1)+2*c.skills[26]+3*c.skills[69])+" shards   +   artifact",21,RUST)
+				label(220,y+80,["15 min","1 hour","4 hours"][i]+("   •   Half time" if c.eras>=3 else ""),23,PINE)
+				label(220,y+113,str(i+1+c.skills[11])+" bones   +   "+str(2*(i+1))+" shards   +   artifact",21,RUST)
 			2:
 				var col=Color(["648788","e6d5aa","70dcc9","c899ff","ffd258"][c.grades[i]])
 				star(Vector2(97,y+71),44,col)
@@ -105,7 +104,7 @@ func camp(c):
 		0:
 			label(0,856,"Find bones on treks and in boss fights.",24,PINE,720)
 			label(0,915,"Finished skeletons boost all DNA forever.",23,INK,720)
-			stamp(65,1050,590,96,PINE)
+			relief(65,1050,590,96,Color("d4b37b"),true)
 			label(65,1110,"Biome music   "+("On" if c.music else "Off"),28,INK,590)
 		1:
 			var line="Choose one trek per UTC day"
@@ -113,7 +112,7 @@ func camp(c):
 				var left=maxi(0,c.due-now())
 				line=c.NAMES[c.lead]+"   "+str(ceili(left/60.))+" min left" if left else "Collect rewards"
 			elif c.day==int(now()/86400.): line="Next trek at midnight UTC"
-			stamp(35,820,650,124,PINE)
+			relief(35,820,650,124,Color("d4b37b"),true)
 			label(35,898,line,27,INK,650)
 			label(0,1044,"Treks continue while you’re away.",22,PINE,720)
 		2:
@@ -142,7 +141,7 @@ func simulate(dt):
 		if a[3]<=0: debris.erase(a)
 func weather():
 	var night=.5-.5*cos(season*TAU/180)
-	draw_rect(Rect2(0,140,720,480),Color(.06,.05,.22,.13*night))
+	draw_rect(Rect2(0,0,720,704),Color(.06,.05,.22,.59*night))
 	for i in 27: star(Vector2(i*181%710,130+i*89%204),3,Color(1.,.92,.74,night))
 	for j in 4:
 		var p=Vector2(fmod(season*39+j*40,940)-110,202+sin(j+season*.6)*20)
@@ -151,6 +150,6 @@ func weather():
 	var rain=clampf(sin(season*.09-.8)*2,0.,1.)
 	if rain>0:
 		for i in 67:
-			var p=Vector2(fposmod(i*193-season*95,720),fmod(i*51+season*410,470)+140.0)
+			var p=Vector2(fposmod(i*193-season*95,720),fmod(i*51+season*410,680))
 			draw_line(p,p+Vector2(-5,21),Color(.72,.93,1.,rain*.47),2,true)
 

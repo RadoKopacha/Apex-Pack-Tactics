@@ -80,8 +80,8 @@ func hunting_step(c,dt):
 	bleed-=dt
 	poison-=dt
 	incoming-=dt
-	stamina=minf(100.,stamina+dt*((6 if poison>0 else 13)+4*c.skills[38]))
-	if bleed>0: enemy-=dt*4.*(1+c.skills[39])
+	stamina=minf(100.,stamina+dt*(6 if poison>0 else 13))
+	if bleed>0: enemy-=dt*4.
 	if volley<=0:
 		var prior=enemy
 		volley=.95 if not pack.has(4) else .72
@@ -90,7 +90,7 @@ func hunting_step(c,dt):
 			if i in [9,19]: hit*=1.45
 			if i in [8,15]: bleed=2.
 			if i==5 and round_id%2==0: hit*=1.6
-			enemy-=hit*(1.+.2*c.skills[36])*(1+c.skills[42] if enemy<(140.+area*85)*.25 else 1)*(1.+c.meat*.01)*(1.55 if armor[1]==0 else 1.)
+			enemy-=hit*(1.+c.meat*.01)*(1.55 if armor[1]==0 else 1.)
 		blows.append([Vector2(360,390),"−%.1f"%(prior-enemy),0.,false])
 	if incoming<=0:
 		if dodge<=0:
@@ -99,11 +99,8 @@ func hunting_step(c,dt):
 			if area==1: poison=3.
 			if area==2: stamina=maxf(0,stamina-20)
 			if area==3: harm+=6
-			vitality-=harm*(1.-.2*c.skills[40])
+			vitality-=harm
 			flash=.28
-		elif c.skills[43]:
-			enemy-=10
-			blows.append([Vector2(360,425),"Counter  −10",0.,true])
 		round_id+=1
 		incoming=(1.34 if area==4 and round_id%2 else 4.1-area*.27)+(1.1 if armor[2]==0 else 0.)
 	if enemy<=0: finish(c,true)
@@ -135,16 +132,14 @@ func hunt_touch(c,p):
 		"fight":
 			if p.y>1035:
 				if p.x<360 and stamina>=17:
-					dodge=.88+.3*c.skills[37]
+					dodge=.88
 					stamina-=17
 				elif p.x>=360 and stamina>=40 and frenzy_hit<=0:
 					enemy-=15+4*pack.size()
 					blows.append([Vector2(360,470),"Rush  −"+str(15+4*pack.size()),0.,true])
 					bleed=4.
 					stamina-=40
-					frenzy_hit=5.-1.5*c.skills[41]
-					if c.skills[44]:
-						for k in 3: armor[k]=maxi(0,armor[k]-1)
+					frenzy_hit=5.
 			else:
 				for i in 3:
 					if p.distance_to(weak(i))<80 and stamina>=5:
@@ -168,7 +163,6 @@ func hunt_draw(c):
 				var y=254+i*160
 				rule(28,y,664)
 				portrait(FOES[i],Vector2(122,y+74),60)
-				if i<=c.lands: wash(221,y+13,271,48,PAINT[i],.32)
 				label(236,y+48,REGIONS[i],31,INK)
 				label(236,y+87,c.NAMES[FOES[i]]+"   /   "+HAZARDS[i],19,INK)
 				label(236,y+122,["+4","+25","+150","+1K","+7K"][i]+" DNA/s" if i<c.lands else ("Hunt   ›" if i==c.lands else "Locked"),22,RUST)
@@ -181,42 +175,36 @@ func hunt_draw(c):
 				var x=20+(i%4)*170
 				var y=290+int(i/4.)*136
 				rule(x+4,y,152)
-				if pack.has(i): wash(x+10,y+12,141,74,JADE,.32)
 				if pack.has(i): draw_arc(Vector2(x+80,y+47),44,-2.8,3.2,46,RUST,4,true)
 				if c.active(i): portrait(i,Vector2(x+80,y+46),35)
 				else: label(x,y+64,"Locked",20,SEPIA,162)
 				label(x,y+110,c.NAMES[i],13 if c.NAMES[i].length()>14 else 17,RUST if pack.has(i) else INK,162)
-			label(0,1032,"Red target = critical   •   Red warning = dodge",23,PINE,720)
-			if pack.size(): wash(108,1120,504,91,HONEY,.49)
-			stamp(40,1110,640,112,PINE)
+			label(0,1032,"Yellow target = critical   •   Red warning = dodge",23,PINE,720)
+			relief(40,1110,640,112,Color("d4b37b"),true)
 			label(40,1178,"Start hunt" if pack.size() else "Recruit a dinosaur first",32,INK,640)
 		"fight":
-			rule(38,133,644)
-			label(0,201,c.NAMES[FOES[area]]+"   •   "+str(ceili(timer))+"s",38,INK,720)
-			label(0,250,"Target   "+str(ceili(enemy))+" HP",28,RUST,720)
-			dino(FOES[area],Vector2(369,428),2.65,-1,1. if incoming<.26 else 0.,area==4)
+			relief(18,138,684,690,Color(HUES[area]).darkened(.25))
+			label(0,201,c.NAMES[FOES[area]]+"   •   "+str(ceili(timer))+"s",33,WHITE,720)
+			label(0,250,"Target   "+str(ceili(enemy))+" HP",25,GOLD,720)
+			dino(FOES[area],Vector2(369,455),3.1,-1,1. if incoming<.26 else 0.,area==4)
 			for i in 3:
 				var p=weak(i)
 				if armor[i]>0:
 					for k in armor[i]:
 						var pt=p+Vector2((k-1)*24,-40)
-						draw_line(pt-Vector2(3,10),pt+Vector2(3,-23),SEPIA,3,true)
-				if aim==i: oval(p,46,46,Color(HONEY,.5))
-				stamp(p.x-49,p.y-48,98,96,RUST if aim==i else SEPIA)
-				label(p.x-55,p.y+9,str(armor[i]) if armor[i]>0 else "×",30,RUST if aim==i else INK,110)
-				label(p.x-70,570,PARTS[i] if armor[i] else "Broken",24,INK,140)
+						poly([pt-Vector2(12,0),pt+Vector2(-4,-30),pt+Vector2(12,0)],WHITE)
+				draw_circle(p,48,GOLD if aim==i else INK)
+				label(p.x-55,p.y+9,str(armor[i]) if armor[i]>0 else "×",30,INK if aim==i else WHITE,110)
+				label(p.x-70,570,PARTS[i] if armor[i] else "Broken",23,WHITE,140)
 			if incoming<1.1: box(44,601,632,61,24,Color("b53632"))
-			label(0,642,"Evading!" if dodge>0 else (HAZARDS[area]+"   •   DODGE!" if incoming<1.1 else ("Bleeding" if bleed>0 else "Hit the red target")),26,WHITE if incoming<1.1 else INK,720)
+			label(0,642,"Evading!" if dodge>0 else (HAZARDS[area]+"   •   DODGE!" if incoming<1.1 else ("Bleeding" if bleed>0 else "Hit the gold target")),26,WHITE,720)
 			for j in pack.size(): dino(pack[j],Vector2(360+(j-(pack.size()-1)*.5)*202,750-44*maxf(0,dodge)),1.,1,maxf(0,volley-.52)*2)
 			label(0,898,"Pack   "+str(ceili(vitality))+" HP",29,INK,720)
-			rule(60,942,600)
-			rule(60,963,600)
-			for tick in int(stamina):
-				draw_line(Vector2(62+tick*6,960),Vector2(66+tick*6,945+sin(tick)*2),PINE,3,true)
+			box(60,941,600,24,10,Color("345357"))
+			if stamina>1: box(60,941,stamina*6,24,10,MINT)
 			label(0,1008,"Stamina   "+str(int(stamina)),21,PINE,720)
 			for j in 2:
-				wash(58+j*338,1071,254,111,LAKE if not j else POPPY,.36)
-				stamp(30+j*338,1050,310,155,RUST if not j else PINE)
+				box(24+j*348,1050,324,155,28,GOLD if not j else MINT)
 				label(24+j*348,1121,"Dodge" if not j else "Pack rush",32,INK,324)
 				label(24+j*348,1164,"17 stamina" if not j else ("40 stamina" if frenzy_hit<=0 else str(ceili(frenzy_hit))+"s"),24,INK,324)
 			for strike in blows: hit_text(strike[0]-Vector2(0,115*strike[2]),strike[1],WHITE,strike[2],strike[3])
