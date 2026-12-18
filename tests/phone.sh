@@ -105,5 +105,11 @@ adb shell input tap 624 157
 adb exec-out screencap -p > skills.png
 adb shell input tap 60 66
 wait_for NEST_MAP_CLOSED
+sleep 1
+adb shell input tap 360 746
+wait_for NEST_MINE
+sleep 3
+adb exec-out screencap -p > mine.png
+adb shell input tap 80 50
 adb shell pidof com.petarnikolov.ambernest.alphafield
 if adb logcat -d | grep -E "Invalid polygon data|SCRIPT ERROR|Fatal signal|FATAL EXCEPTION"; then exit 1; fi

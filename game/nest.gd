@@ -1,4 +1,4 @@
-extends "res://hunting.gd"
+extends "res://mine.gd"
 var bulk=0
 var hold_id=-1
 var hold_item=-1
@@ -379,6 +379,10 @@ func feedback(i=0):
 	if OS.get_name()=="Android": Input.vibrate_handheld([10,23,38,19][i])
 	audio.play(i)
 func _notification(what):
+	if underground and what==NOTIFICATION_WM_GO_BACK_REQUEST:
+		underground=false
+		c.save_game()
+		return
 	if pending_purchase and what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_WM_GO_BACK_REQUEST]:
 		pending_purchase=false
 		c.save_game()
@@ -542,6 +546,9 @@ func transact(ok):
 		print("NEST_BUY")
 	else: tell("Need more DNA or shards")
 func touch(p,id):
+	if underground:
+		mine_touch(c,p,id)
+		return
 	if hold_id>=0: hold_id=-1
 	if id==scroll_id: scroll_id=-1
 	if falling>0: return
@@ -603,7 +610,13 @@ func touch(p,id):
 	if p.y>=704:
 		if p.y<793:
 			previous=tab
-			tab=clampi(int(p.x/180),0,3)
+			if p.x>=282 and p.x<437:
+				press=-1
+				enter_mine(c)
+				feedback()
+				print("NEST_MINE")
+				return
+			tab=0 if p.x<130 else (1 if p.x<282 else (2 if p.x<562 else 3))
 			if tab==2:
 				hunt="map"
 				tab=previous
@@ -675,6 +688,14 @@ func touch(p,id):
 var tap_logged=false
 var slam_logged=false
 func _input(e):
+	if underground:
+		if e is InputEventScreenDrag and e.index==mine_id:
+			offset_mine=clampf(drag_mine-to_local(e.position).y,0.,c.strata()*436.)
+			descent=0.
+		if e is InputEventScreenTouch:
+			if e.pressed: mine_touch(c,to_local(e.position),e.index)
+			elif e.index==mine_id: mine_id=-1
+		return
 	if e is InputEventScreenDrag:
 		var pos2=to_local(e.position)
 		if e.index==hold_id and pos2.distance_to(hold_origin)>46: hold_id=-1
@@ -722,6 +743,19 @@ func refresh_palette():
 	refresh_art(int(c.total>=2500)+int(c.total>=30000),c.mutation,c.eras,c.relic[2]>0,guide_age if looking_ahead() else -1)
 
 func _process(dt):
+	if c.stamp_mine:
+		var old_layer=c.strata()
+		c.advance_mine(now())
+		if underground and old_layer!=c.strata() and offset_mine>=old_layer*436.-1:
+			offset_mine=c.strata()*436.
+			descent=1.1
+	if underground:
+		clock+=dt
+		descent=maxf(0.,descent-dt)
+		c.gain(c.rate(false)*dt)
+		if floori(clock/15.)!=floori((clock-dt)/15.): c.save_game()
+		queue_redraw()
+		return
 	refresh_palette()
 	clock+=dt
 	audio.score(int(c.total>=2500)+int(c.total>=30000),c.music and not c.muted,dt)
@@ -940,12 +974,14 @@ func drawer():
 	draw_rect(Rect2(0,702,720,578),FOREST)
 	paper_area(Rect2(0,704,720,576))
 	draw_line(Vector2(0,703),Vector2(720,703),BRASS,3)
-	for j in 4:
-		var x=j*180
-		var active=tab==j
-		if active: box(x+6,715,168,61,10,PAPER)
+	var edges=[0,130,282,437,562,720]
+	for j in 5:
+		var x=edges[j]
+		var w=edges[j+1]-x
+		var active=tab==[0,1,4,2,3][j]
+		if active: box(x+5,715,w-10,61,10,PAPER)
 		if j>0 and not active: draw_line(Vector2(x,729),Vector2(x,758),BRASS,1)
-		engraved(x+10,755,["Dinos","Upgrades","Hunt","Skills"][j],27,TYPE if active else WHITE,160)
+		engraved(x+4,754,["Dinos","Upgrades","Excavation","Hunt","Skills"][j],25,TYPE if active else (GOLD if j==2 else WHITE),w-8)
 	if tab==0:
 		for j in 5:
 			var x=10+j*114
@@ -997,6 +1033,9 @@ func drawer():
 		label(510,y+46+(3 if held_now else 0),price,23,OBSIDIAN if ok else Color("d8e1d6"),171)
 		if held_now: box(502,y+69,maxf(2,186*minf(1,hold_seconds/3.)),5,2,MINT)
 func _draw():
+	if underground:
+		mine_draw(c)
+		return
 	era_tint=guide_age if looking_ahead() else c.eras
 	if modal=="Era ledger":
 		era_page()

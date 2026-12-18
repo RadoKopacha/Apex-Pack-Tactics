@@ -45,7 +45,7 @@ var mastery=[0,0,0]
 func owned(i):
 	return count[i]+10*alpha[i]
 func multiplier():
-	return (1.25 if eras%5==4 else 1.)*(1+skills[35])*(1.+prestige*.01)*(1.+cycle()*.1)*(1.+bones.count(5)*.25+badges.count(true)*.05)
+	return (1.+.025*finds_mine.count(1))*(1.25 if eras%5==4 else 1.)*(1+skills[35])*(1.+prestige*.01)*(1.+cycle()*.1)*(1.+bones.count(5)*.25+badges.count(true)*.05)
 func milestone(i,extra=0):
 	var tier=floori((owned(i)+extra)/25.)
 	return 1. if tier==0 else 2.*pow(1.25,tier-1)
@@ -270,7 +270,7 @@ func slam_power():
 func hatch_hits():
 	return 5 if skills[30] else (8 if skills[8] else 14)
 
-const FIELDS=["dna","total","count","alpha","gene","rare","relic","shards","muted","tool_id","power","skills","lifetime","prestige","mastery","eras","bones","badges","loot","grades","mutation","wins","taps","trip","due","day","lead","music","since","egg","wear","lands","meat","scales","legend","depth","dig_end","dig_start","dig_zone","trek_age"]
+const FIELDS=["dna","total","count","alpha","gene","rare","relic","shards","muted","tool_id","power","skills","lifetime","prestige","mastery","eras","bones","badges","loot","grades","mutation","wins","taps","trip","due","day","lead","music","since","egg","wear","lands","meat","scales","legend","depth","dig_end","dig_start","dig_zone","trek_age","stone","miners","shaft","stamp_mine","work_mine","finds_mine"]
 var egg=0
 var wear=0
 var lands=0
@@ -297,7 +297,9 @@ func unpack_save(code):
 	if raw.sha256_text().left(16)!=pieces[1]: return false
 	var obj=JSON.parse_string(raw)
 	if not obj is Dictionary: return false
-	var limits={"lands":5,"mutation":4,"power":8,"tool_id":2,"trip":2,"lead":24,"trek_age":4,"dig_zone":2,"depth":100000000,"skills":1,"relic":1,"grades":4,"bones":5,"gene":900,"mastery":1000,"alpha":420,"count":4200}
+	for key in mine_defaults:
+		if not obj.has(key): obj[key]=mine_defaults[key]
+	var limits={"miners":50,"shaft":100000000,"work_mine":1e9,"stamp_mine":1e11,"stone":1e15,"finds_mine":1,"lands":5,"mutation":4,"power":8,"tool_id":2,"trip":2,"lead":24,"trek_age":4,"dig_zone":2,"depth":100000000,"skills":1,"relic":1,"grades":4,"bones":5,"gene":900,"mastery":1000,"alpha":420,"count":4200}
 	for k in ["depth","dig_end","dig_start","dig_zone","trek_age"]:
 		if not obj.has(k): obj[k]=0
 	for k in ["count","alpha"]:
@@ -360,3 +362,48 @@ func normalize_roster():
 			units[equivalents[j-20]]+=units[j]
 		units.resize(20)
 	if lead>=20: lead=equivalents[lead-20]
+var mine_defaults={"stone":0,"miners":[1,1,1,1],"shaft":0,"stamp_mine":0,"work_mine":0.0,"finds_mine":[0,0,0,0,0,0]}
+var stone=0
+var miners=[1,1,1,1]
+var shaft=0
+var stamp_mine=0
+var work_mine=0.
+var finds_mine=[0,0,0,0,0,0]
+const STRATA=[0,50,150,400,800,1500]
+func strata():
+	return STRATA.bsearch(shaft,false)-1
+func cut_cost():
+	return 6.+shaft*.28
+func force_mine():
+	return (1.+.28*(miners[0]-1))*(1.+.07*(miners[3]-1))
+func stone_cost(i):
+	return ceili([20,28,40,65][i]*pow(1.38,miners[i]-1))
+func advance_mine(t):
+	if not stamp_mine or t<=stamp_mine: return
+	work_mine+=minf(t-stamp_mine,604800.)*force_mine()
+	stamp_mine=t
+	var start=shaft
+	var a=cut_cost()-.14
+	var steps=floori((sqrt(a*a+.56*work_mine)-a)/.28+.00000001)
+	if steps<=0: return
+	work_mine=maxf(0.,work_mine-steps*(a+.14*steps))
+	shaft+=steps
+	stone+=steps*(3+miners[1])
+	var period=maxi(15,65-miners[1]*5)
+	var fossils=floori(float(shaft)/period)-floori(float(start)/period)
+	if fossils: dig(start%3,fossils)
+	var rare=maxi(18,110-miners[2]*10)
+	var amber=floori(float(shaft)/rare)-floori(float(start)/rare)
+	if amber:
+		shards+=amber
+		gain(amber*maxf(100.,rate(false)*15.))
+	for i in 6:
+		if shaft>=STRATA[i]+10 and not finds_mine[i]:
+			finds_mine[i]=1
+			shards+=i+1
+func train_mine(i,t):
+	advance_mine(t)
+	if miners[i]>=50 or stone<stone_cost(i): return false
+	stone-=stone_cost(i)
+	miners[i]+=1
+	return true
