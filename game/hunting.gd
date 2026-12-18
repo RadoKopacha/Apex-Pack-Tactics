@@ -240,7 +240,7 @@ func hunt_draw(c):
 				slab(x,186,211,76,JADE if j<pack.size() else SLATE)
 				if j<pack.size():
 					label(x+6,218,c.NAMES[pack[j]],22,WHITE,199)
-					label(x+7,246,c.trait(pack[j]),17,BONE,197)
+					label(x+7,246,c.attack_description(pack[j]),17,BONE,197)
 				else: label(x,235,"+  Slot "+str(j+1),22,BONE,211)
 			for i in c.NAMES.size():
 				var x=20+(i%4)*170

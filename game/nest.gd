@@ -116,7 +116,7 @@ func stats_draw():
 	socket(Vector2(360,447),153,COPPER)
 	label(36,275,c.NAMES[i],39,GOLD,648)
 	dino(i,Vector2(360,459),1.85,1,.25+.25*sin(clock*4),c.alpha[i]>0,c.relic[2]>0)
-	label(36,634,c.trait(i),27,WHITE,648)
+	label(36,634,c.attack_description(i),27,WHITE,648)
 	label(36,684,["Juvenile","Adult","Elder","Ancient"][c.stage(i)]+"   •   "+str(c.owned(i))+" owned",28,MINT,648)
 	label(36,748,num(c.strength(i))+" DNA per hit",28,WHITE,648)
 	label(36,809,"Every %.2fs"%[c.interval(i)/c.speed(i)],28,WHITE,648)

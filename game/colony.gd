@@ -2,7 +2,7 @@ extends RefCounted
 const Atlas=preload("res://atlas.gd")
 var NAMES:
 	get: return Atlas.LIST[eras%5]
-func trait(i):
+func attack_description(i):
 	if i in [2,3,4]: return TRAITS[i]
 	return TRAITS[Atlas.model(eras,i)]
 func interval(i):
