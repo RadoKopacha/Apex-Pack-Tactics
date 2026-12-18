@@ -94,30 +94,35 @@ func utility_draw():
 	for j in 3:
 		var y=265+j*140
 		rule(29,y,662)
-		label(62,y+48,c.RELICS[j],30)
+		label(62,y+48,c.RELICS[j],30,INK)
 		label(62,y+91,["One tap per second","Events every 16s","Gold markings"][j],22,PINE)
 		label(470,y+72,"Owned" if c.relic[j] else str(j+1)+" shards",24,RUST,200)
 	label(0,742,"Save transfer",32,INK,720)
 	for i in 2:
-		relief(50,790+i*155,620,120,Color("d4b37b"),true)
+		stamp(50,790+i*155,620,120,PINE)
 		label(50,862+i*155,["Copy save code","Paste save code" if pending=="" else "Confirm replacement"][i],32,INK,620)
 	label(0,1135,hint,24,INK,720)
 	label(0,1203,"Keep the code in Notes for your next install.",22,PINE,720)
 func stats_draw():
 	var i=detail_id
 	paper_page()
-	label(30,84,"AMBER NEST     /     FIELD NOTES     •     %02d"%(i+1),22,SEPIA,660)
-	rule(48,117,620)
-	label(32,209,c.NAMES[i],62,INK,656)
-	portrait(i,Vector2(358,457),208)
-	label(32,736,c.TRAITS[i],42,RUST,656)
-	rule(46,774,624)
-	label(30,844,["Juvenile","Adult","Elder","Ancient"][c.stage(i)]+"   •   "+str(c.owned(i))+" owned",34,PINE,660)
-	label(32,917,num(c.strength(i))+" DNA per hit",32,INK,656)
-	label(32,976,"Every %.2fs"%[c.DELAY[i]/c.speed(i)],30,INK,656)
-	label(32,1047,"Evolves at 10, 25 and 50 copies",23,SEPIA,656)
-	rule(47,1111,624)
-	label(32,1192,"‹  Return to ledger",36,RUST,656)
+	label(56,83,"AMBER NEST     /     SPECIMEN  %02d"%(i+1),19,SEPIA)
+	label(512,86,"Folio %02d"%(i+1),31,RUST,150)
+	rule(50,114,616)
+	label(32,196,c.NAMES[i],57,INK,656)
+	var span=minf(589.,421.*FIGURES[i][2]/FIGURES[i][3])
+	figure(i,Vector2(360,448),span)
+	for j in 17:
+		draw_line(Vector2(201+j*20,700),Vector2(201+j*20,700-(14 if j%4==0 else 6)),SEPIA,1.3)
+	rule(201,700,320)
+	label(30,766,c.TRAITS[i],39,RUST,660)
+	for j in 4:
+		var y=803+75*j
+		rule(55,y,608,Color("94755788"))
+		label(62,y+47,["Growth","In the nest","Yield","Interval"][j],31,SEPIA)
+		label(281,y+47,[["Juvenile","Adult","Elder","Ancient"][c.stage(i)],str(c.owned(i)),num(c.strength(i))+" DNA per hit","%.2f seconds"%[c.DELAY[i]/c.speed(i)]][j],32,PINE,368)
+	label(32,1140,"Evolves at 10, 25 and 50 copies",25,SEPIA,656)
+	label(32,1220,"‹  Return to ledger",36,RUST,656)
 
 const Colony=preload("res://colony.gd")
 const E=Vector2(360,380)
@@ -227,31 +232,29 @@ func unleash(delta):
 	c.save_game()
 	print("NEST_STRIKE_",last_tool)
 func calls_view():
-	draw_rect(Rect2(0,0,720,1280),Color("071f29"))
-	valley(0)
-	draw_rect(Rect2(0,0,720,1280),Color("092733c9"))
-	label(0,87,"A M B E R   N E S T",23,GOLD,720)
-	label(0,163,"Nest calls",53,WHITE,720)
-	paper_page(216)
+	paper_page()
+	label(0,87,"A M B E R   N E S T",21,SEPIA,720)
+	label(0,163,"Nest calls",53,INK,720)
+	rule(45,208,630)
 	label(40,281,"Choose a call",36,INK,640)
 	label(40,327,"Fill the meter, then swipe across the egg.",25,INK,640)
 	for j in 3:
 		var y=390+j*170
 		var active=j==c.tool_id
-		box(51,y,618,149,25,Color("13504e") if active else Color("e9d8b5"))
-		draw_circle(Vector2(130,y+74),53,Color("163c41"))
+		rule(54,y,612)
+		stamp(73,y+21,115,105,PINE if active else SEPIA)
 		emblem(j,Vector2(130,y+78),1.,.6)
-		label(207,y+53,CALLS[j],30,WHITE if active else INK)
-		label(207,y+92,["Echoes your taps and crew","3× tap power for 9s","3× crew speed for 8s"][j],22,GOLD if active else INK)
-		label(207,y+123,["An instant burst of DNA","Warm the egg with sunlight","Slows time around the nest"][j],20,WHITE if active else Color("506761"))
+		label(207,y+53,CALLS[j],30,RUST if active else INK)
+		label(207,y+92,["Echoes your taps and crew","3× tap power for 9s","3× crew speed for 8s"][j],22,PINE if active else INK)
+		label(207,y+123,["An instant burst of DNA","Warm the egg with sunlight","Slows time around the nest"][j],20,SEPIA)
 		draw_circle(Vector2(614,y+46),17,MINT if active else Color("c5ae86"))
 		if active: draw_polyline(PackedVector2Array([Vector2(605,y+46),Vector2(612,y+53),Vector2(623,y+39)]),INK,4,true)
 	label(71,995,"Sound & vibration",29,INK)
-	box(485,938,158,84,38,Color("34634f") if not c.muted else Color("685d50"))
-	label(485,991,"Off" if c.muted else "On",28,WHITE,158)
-	label(55,1078,"Lifetime DNA   "+num(c.lifetime)+"     /     v0.7",23,INK,610)
-	relief(54,1110,612,94,SEPIA,true)
-	label(54,1170,"Back to nest",32,WHITE,612)
+	stamp(485,938,158,84,PINE)
+	label(485,991,"Off" if c.muted else "On",32,PINE,158)
+	label(55,1078,"Lifetime DNA   "+num(c.lifetime)+"     /     v0.8",23,INK,610)
+	rule(64,1110,592)
+	label(54,1170,"Back to nest",36,RUST,612)
 func strike_fx():
 	var t=1.-swipe_fx/.54
 	var col=[GOLD,Color("ffaf4e"),MINT][last_tool]
@@ -359,6 +362,10 @@ var autosave=0.
 var audio=preload("res://sound.gd").new()
 var started=0
 func _ready():
+	var print_material=ShaderMaterial.new()
+	print_material.shader=preload("res://print.gdshader")
+	print_material.set_shader_parameter("plate_size",PLATES.get_size())
+	material=print_material
 	font.font_names=PackedStringArray(["Arial","Roboto"])
 	font.font_weight=600
 	c.restore()
@@ -816,9 +823,9 @@ func tree_view():
 		var col=colors[i%3]
 		var done=c.skills[i]
 		var locked=i>=3 and not c.skills[i-3]
-		draw_circle(p,55,VELLUM)
+		oval(p,68,53,VELLUM)
 		portrait([0,3,2,1,4,0,3,1,2,10,7,11,13,6,12,9,14,8,11,5,12,10,2,7,3,4,0,8,6,14,2,1,13,5,9,10][i],p,48)
-		if locked: draw_circle(p,51,Color("eed49e9c"))
+		if locked: oval(p,68,53,Color("f4e9d47e"))
 		if i==chosen:
 			draw_arc(p,59+sin(clock*4)*2,-3.,2.8,56,RUST,4,true)
 			draw_arc(p+Vector2(2,2),62,1.,4.4,32,RUST,1.8,true)
@@ -849,27 +856,25 @@ func tree_view():
 	if locked: action="Locked"
 	if done: action="Learned"
 	if rank: action="Rank up   •   "+num(c.rank_cost(j))+" shards"
-	relief(53,1134,614,94,colors[j] if not locked else SEPIA,true)
-	label(53,1192,action,36,WHITE,614)
+	stamp(53,1134,614,94,colors[j])
+	label(53,1192,action,36,colors[j],614)
 func drawer():
 	var muted=SEPIA
-	relief(2,706,716,91,Color("684028"),true)
+	rule(39,708,640)
+	rule(39,712,640)
 	for i in 4:
-		var x=i*180
-		if tab==i:
-			poly([Vector2(x+9,794),Vector2(x+13,723),Vector2(x+165,718),Vector2(x+171,794)],VELLUM)
-		label(x,766,["Dinos","Upgrades","Hunt","Skills"][i],36,INK if tab==i else WHITE,180)
-	paper_page(787)
-	if tab==3:
-		tree_view()
-		return
+		var x=30+i*165
+		label(x,761,["Dinos","Upgrades","Hunt","Skills"][i],37,RUST if tab==i else INK,165)
+		if i<3: draw_line(Vector2(x+165,725),Vector2(x+164,775),SEPIA,1.2)
+		if tab==i: rule(x+23,770,120,RUST)
+	rule(39,784,640)
 	if tab==0:
 		for j in 4:
-			if roster==j: box(10+j*144,843,124,5,2,Color("a75923"))
-			label(j*144,826,["Nest","Giants","Ancients","Apex"][j],22,Color("9e471c") if roster==j else muted,144)
+			if roster==j: rule(33+j*138,837,106,RUST)
+			label(18+j*138,826,["Nest","Giants","Ancients","Apex"][j],22,Color("9e471c") if roster==j else muted,144)
 	else: label(35,828,"Hold 3 seconds to keep buying",22,INK)
-	box(581,798,126,45,17,INK)
-	label(581,829,["×1","×10","×100","MAX"][bulk],23,GOLD,126)
+	stamp(576,794,107,48,SEPIA)
+	label(576,828,["×1","×10","×100","MAX"][bulk],27,SEPIA,107)
 	for row in 5:
 		var i=row+roster*5 if tab==0 else row
 		var y=850+row*84
@@ -881,7 +886,7 @@ func drawer():
 		var price=""
 		var ok=false
 		if tab==0:
-			portrait(i,Vector2(72,y+43),36)
+			portrait(i,Vector2(82,y+43),36)
 			title=c.NAMES[i]+"  ×"+str(c.count[i])
 			if c.alpha[i]>0: title+="  ♛"+str(c.alpha[i])
 			desc=c.TRAITS[i] if not c.active(i) else str(c.owned(i)%25)+"/25 to ×2   •   "+num(c.strength(i))+"/hit"
@@ -928,14 +933,12 @@ func drawer():
 			desc=["One free tap per second","Events every 16s","Distinct glowing markings"][j]
 			price="Owned" if c.relic[j] else str(j+1)+" shard"+("s" if j else "")
 			ok=c.shards>j and c.relic[j]==0
-		label(127,y+36,title,31,INK,361)
-		label(127,y+67,desc,19 if desc.length()>29 else 21,muted,361)
-		if ok: relief(505,y+13,182,57,PINE,true)
-		else:
-			rule(508,y+16,175)
-			rule(508,y+68,175)
+		label(140,y+36,title,32,INK,349)
+		label(140,y+66,desc,18 if desc.length()>29 else 20,muted,349)
+		draw_line(Vector2(495,y+1),Vector2(494,y+85),Color("99432b88"),1.4)
+		if ok: stamp(503,y+10,176,65,RUST)
 		if hold_id>=0 and hold_item==i and hold_tab==tab: box(502,y+70,maxf(2,192*minf(1,hold_seconds/3.)),5,2,INK)
-		label(503,y+51,price,27,WHITE if ok else muted,186)
+		label(503,y+51,price,29,RUST if ok else muted,176)
 func _draw():
 	era_tint=c.eras
 	if modal=="":
@@ -958,8 +961,9 @@ func _draw():
 		tree_view()
 		return
 	var stage=int(c.total>=2500)+int(c.total>=30000)
-	valley(stage)
-	landscape()
+	draw_texture_rect(SCENE,Rect2(0,0,720,1280),false)
+	var tint=Color(["ffffff","718769","7599bb","cb603e","7e5066","478977"][c.eras%6])
+	draw_rect(Rect2(0,140,720,482),Color(tint,.085 if c.eras>0 else 0.))
 	weather()
 	var offset=Vector2(sin(clock*148)*6,cos(clock*156)*4) if shake>0 else Vector2.ZERO
 	var pulse=1.+maxf(wob,0.)*.16*sin(41*wob)+(.045*sin(clock*20) if mystery>0 else 0.)
@@ -976,13 +980,6 @@ func _draw():
 		var p=pos(i)+offset
 		var facing=1 if slot%2==0 else -1
 		if i in [1,6]: facing*=-1
-		if i!=2:
-			if slot>=2:
-				var edge=Vector2(0 if slot==2 else 720,385)
-				var d=1 if slot==2 else -1
-				poly([edge,edge+Vector2(196*d,0),edge+Vector2(149*d,25),edge+Vector2(42*d,49),edge+Vector2(0,85)],Color("63433b"))
-				limb(edge,edge+Vector2(196*d,0),7,Color("79ad53") if stage==0 else Color("c58453"))
-			oval(POS[slot]+Vector2(0,31),55,8,Color("12333755"))
 		if c.mood[i]>0: star(p+Vector2(-45,-35),11,GOLD)
 		var k=(.9 if slot>=2 else 1.08)*(1.09 if c.alpha[i] else 1.)
 		dino(i,p,k*(1.+c.stage(i)*.055),facing,anim[i],c.alpha[i]>0,c.relic[2]>0 or c.legend,windup(i))
@@ -1013,20 +1010,14 @@ func _draw():
 	for a in texts:
 		hit_text(a[0],a[1],a[2],.88-a[3],a[4])
 	if swipe_fx>0: strike_fx()
-	relief(16,18,578,98,Color("513829"),true)
-	for i in 9:
-		var dx=sin(i*.79+clock)*17
-		var y=39+i*7
-		draw_line(Vector2(68-dx,y),Vector2(68+dx,y),GOLD,3,true)
-		draw_circle(Vector2(68-dx,y),4,MINT)
-		draw_circle(Vector2(68+dx,y),4,WHITE)
-	label(108,64,num(c.dna)+" DNA",30 if num(c.dna).length()>6 else 39)
-	label(110,97,"+"+num(c.rate())+" / sec",22,MINT)
-	box(385,28,187,45,19,PINE)
-	label(385,59,"Field camp",23,GOLD,187)
-	label(363,94,"×"+str(c.combo())+" combo",22,GOLD,218)
-	relief(608,18,96,98,SEPIA,true)
-	for j in 3: limb(Vector2(635,50+17*j),Vector2(677,50+17*j),3,WHITE)
+	label(46,66,num(c.dna)+" DNA",44,INK,298)
+	label(41,104,"+"+num(c.rate())+" / sec",25,PINE,309)
+	label(376,66,"Field camp",34,RUST,198)
+	rule(395,74,158,RUST)
+	label(371,106,"×"+str(c.combo())+" combo",25,SEPIA,205)
+	label(579,79,"Calls",31,INK,105)
+	rule(588,88,84)
+	rule(40,126,642)
 	if boss>0:
 		box(122,130,476,57,23,INK)
 		box(135,142,450*hp/maxhp,33,13,Color("ac4934"))
@@ -1064,10 +1055,8 @@ func _draw():
 		poly([Vector2(-13,-6),Vector2(7,-12),Vector2(14,3),Vector2(-6,13)],WHITE)
 		draw_line(Vector2(-13,-6),Vector2(7,-12),GOLD,4)
 	draw_set_transform(Vector2.ZERO)
-	box(26,635,668,62,24,INK)
-	emblem(c.tool_id,Vector2(72,666),.65,.58)
-	label(112,675,info,21 if info.length()>31 else 24,GOLD if tip_time>0 or charge>=1 or c.power==8 else WHITE,474)
-	label(586,675,str(c.power)+"/8",24,MINT,86)
+	label(38,688,info,27,RUST if tip_time>0 or charge>=1 or c.power==8 else INK,525)
+	label(568,687,str(c.power)+"/8",27,PINE,107)
 	drawer()
 	if intro>0:
 		draw_rect(Rect2(0,0,720,1280),Color("0a1a22dc"))
@@ -1082,17 +1071,17 @@ func _draw():
 		label(0,946,"Tap to skip",24,MINT,720)
 	if modal!="":
 		draw_rect(Rect2(0,0,720,1280),Color("061a21bf"))
-		box(38,471,644,325,35,INK)
-		label(38,547,modal,42,GOLD,644)
+		draw_texture_rect(PAGE,Rect2(38,471,644,325),false)
+		label(38,547,modal,42,RUST,644)
 		if modal=="The Asteroid":
-			label(38,602,"Trade crew, DNA & upgrades for "+num(c.reward())+" shards",21,WHITE,644)
-			label(38,644,"Permanent bonus  +"+num(c.prestige)+"%  →  +"+num(c.available())+"%",22,MINT,644)
-			label(39,733,"Cancel",30,WHITE,318)
-			box(365,670,292,97,26,GOLD)
+			label(38,602,"Trade crew, DNA & upgrades for "+num(c.reward())+" shards",21,INK,644)
+			label(38,644,"Permanent bonus  +"+num(c.prestige)+"%  →  +"+num(c.available())+"%",22,PINE,644)
+			label(39,733,"Cancel",30,INK,318)
+			stamp(365,670,292,97,RUST)
 			label(365,731,"Reset",32,INK,292)
 		else:
-			label(38,634,"Crew earned +"+num(c.earned)+" DNA",32,MINT,644)
-			label(38,726,"Tap to continue",25,WHITE,644)
+			label(38,634,"Crew earned +"+num(c.earned)+" DNA",32,PINE,644)
+			label(38,726,"Tap to continue",25,INK,644)
 	if falling>0:
 		var p=Vector2(650,-95).lerp(E,1.-falling/1.5)
 		poly([p+Vector2(-64,-56),p+Vector2(189,-308),p+Vector2(79,35)],Color.CORAL)

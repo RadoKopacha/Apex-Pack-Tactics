@@ -104,7 +104,7 @@ func camp(c):
 		0:
 			label(0,856,"Find bones on treks and in boss fights.",24,PINE,720)
 			label(0,915,"Finished skeletons boost all DNA forever.",23,INK,720)
-			relief(65,1050,590,96,Color("d4b37b"),true)
+			stamp(65,1050,590,96,PINE)
 			label(65,1110,"Biome music   "+("On" if c.music else "Off"),28,INK,590)
 		1:
 			var line="Choose one trek per UTC day"
@@ -112,7 +112,7 @@ func camp(c):
 				var left=maxi(0,c.due-now())
 				line=c.NAMES[c.lead]+"   "+str(ceili(left/60.))+" min left" if left else "Collect rewards"
 			elif c.day==int(now()/86400.): line="Next trek at midnight UTC"
-			relief(35,820,650,124,Color("d4b37b"),true)
+			stamp(35,820,650,124,PINE)
 			label(35,898,line,27,INK,650)
 			label(0,1044,"Treks continue while you’re away.",22,PINE,720)
 		2:
@@ -141,7 +141,7 @@ func simulate(dt):
 		if a[3]<=0: debris.erase(a)
 func weather():
 	var night=.5-.5*cos(season*TAU/180)
-	draw_rect(Rect2(0,0,720,704),Color(.06,.05,.22,.59*night))
+	draw_rect(Rect2(0,140,720,480),Color(.06,.05,.22,.13*night))
 	for i in 27: star(Vector2(i*181%710,130+i*89%204),3,Color(1.,.92,.74,night))
 	for j in 4:
 		var p=Vector2(fmod(season*39+j*40,940)-110,202+sin(j+season*.6)*20)
@@ -150,6 +150,6 @@ func weather():
 	var rain=clampf(sin(season*.09-.8)*2,0.,1.)
 	if rain>0:
 		for i in 67:
-			var p=Vector2(fposmod(i*193-season*95,720),fmod(i*51+season*410,680))
+			var p=Vector2(fposmod(i*193-season*95,720),fmod(i*51+season*410,470)+140.0)
 			draw_line(p,p+Vector2(-5,21),Color(.72,.93,1.,rain*.47),2,true)
 
