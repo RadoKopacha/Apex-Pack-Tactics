@@ -6,6 +6,7 @@ var hold_tab=0
 var hold_origin=Vector2.ZERO
 var hold_seconds=0.
 var next_buy=3.
+var pending_purchase=false
 var detail_id=-1
 var utility=false
 var pending=""
@@ -52,7 +53,7 @@ func repeat_buy(dt):
 		if next_buy==3.: print("HOLD_BUY")
 		next_buy+=.18
 		feedback()
-		c.save_game()
+		pending_purchase=true
 func shell_hit(amount):
 	c.wear+=amount
 	if c.wear<c.hardness(): return
@@ -256,7 +257,7 @@ func calls_view():
 	label(66,994,"Sound & vibration",27,WHITE)
 	badge(485,938,158,78,JADE if not c.muted else SLATE)
 	label(485,988,"Off" if c.muted else "On",28,WHITE,158)
-	label(48,1070,"Lifetime DNA   "+num(c.lifetime)+"     /     v0.6.1",22,BONE,624)
+	label(48,1070,"Lifetime DNA   "+num(c.lifetime)+"     /     v0.6.2",22,BONE,624)
 	badge(54,1110,612,94,HONEY)
 	label(54,1170,"Back to nest",32,OBSIDIAN,612)
 func strike_fx():
@@ -366,10 +367,18 @@ var sleep_time=0.
 var autosave=0.
 var audio=preload("res://sound.gd").new()
 var started=0
+const Painter=preload("res://art.gd")
 func _ready():
+	var atlas=Painter.new()
+	atlas.draw.connect(atlas.paint_portraits)
+	portrait_cache=cache_surface(TILE*Vector2i(5,4),atlas)
+	var enamel=Painter.new()
+	enamel.draw.connect(enamel.paint_enamel)
+	shell_cache=cache_surface(EGG_SIZE,enamel)
 	font.font_names=PackedStringArray(["Arial","Roboto"])
 	font.font_weight=800
 	c.restore()
+	refresh_palette()
 	rotate_crew(true)
 	if c.earned>0: modal="Welcome back!"
 	add_child(audio)
@@ -384,6 +393,9 @@ func feedback(i=0):
 	if OS.get_name()=="Android": Input.vibrate_handheld([10,23,38,19][i])
 	audio.play(i)
 func _notification(what):
+	if pending_purchase and what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_WM_GO_BACK_REQUEST]:
+		pending_purchase=false
+		c.save_game()
 	if what in [NOTIFICATION_WM_GO_BACK_REQUEST,NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT]:
 		hold_id=-1
 		scroll_id=-1
@@ -409,6 +421,9 @@ func _notification(what):
 		c.save_game()
 		if what==NOTIFICATION_WM_GO_BACK_REQUEST: get_tree().quit()
 	elif what==NOTIFICATION_APPLICATION_RESUMED and sleep_time>0:
+		# Android can discard offscreen render targets while the game is paused.
+		portrait_key=Vector2i(-1,-1)
+		enamel_key=Vector3i(-1,-1,-1)
 		c.away(Time.get_unix_time_from_system()-sleep_time)
 		sleep_time=0.
 		if c.earned>0: modal="Welcome back!"
@@ -426,9 +441,16 @@ func tell(s):
 	tip=s
 	tip_time=2.
 func pop(p,s,col=GOLD):
+	if texts.size()>=12: texts.pop_front()
 	texts.append([p,s,col,.88])
+# Bound visual work under bursts of taps. Every hit still earns its full reward.
+const MAX_SPARKS=72
 func sparks(p,n):
-	for j in n:
+	var count=mini(n,MAX_SPARKS)
+	var excess=particles.size()+count-MAX_SPARKS
+	if excess>0:
+		for j in excess: particles.pop_back()
+	for j in count:
 		particles.append([p,Vector2.from_angle(randf()*TAU)*randf_range(70,360),randf_range(.27,.65)])
 func windup(i):
 	return sin(PI*clampf(motion.get(i,.19)/.19,0.,1.))
@@ -640,6 +662,8 @@ func touch(p,id):
 		started=Time.get_ticks_msec()
 		point=p
 		wob=.14
+var tap_logged=false
+var slam_logged=false
 func _input(e):
 	if e is InputEventScreenDrag:
 		var pos2=to_local(e.position)
@@ -659,7 +683,12 @@ func _input(e):
 			if not e.canceled:
 				if c.power>=8 and delta.length()>=105: unleash(delta)
 				else: crack(point,held>=1.)
-			print("NEST_SLAM" if held>=1 else "NEST_TAP")
+			if held>=1 and not slam_logged:
+				slam_logged=true
+				print("NEST_SLAM")
+			elif held<1 and not tap_logged:
+				tap_logged=true
+				print("NEST_TAP")
 			press=-1
 func spawn_event():
 	if event==3:
@@ -679,11 +708,18 @@ func spawn_event():
 			flies.append([Vector2(70+j*109,125),-j*.52,event])
 	event=(event+1)%5
 	wait=24.-8*c.relic[1]
+func refresh_palette():
+	refresh_art(int(c.total>=2500)+int(c.total>=30000),c.mutation,c.eras,c.relic[2]>0)
+
 func _process(dt):
+	refresh_palette()
 	clock+=dt
 	audio.score(int(c.total>=2500)+int(c.total>=30000),c.music and not c.muted,dt)
 	simulate(dt)
 	repeat_buy(dt)
+	if pending_purchase and hold_id<0:
+		pending_purchase=false
+		c.save_game()
 	hatch_fx-=dt
 	if hunt!="" or utility or detail_id>=0:
 		c.gain(c.rate(false)*dt)
@@ -786,7 +822,8 @@ func _process(dt):
 		while c.phase[i]>=1.:
 			c.phase[i]-=1.
 			strike(i)
-	for a in flies.duplicate():
+	for j in range(flies.size()-1,-1,-1):
+		var a=flies[j]
 		if tab==3 or page>=0 or modal!="" or freeze_time>0: continue
 		a[1]+=dt
 		if a[1]<0: continue
@@ -795,15 +832,19 @@ func _process(dt):
 			if c.active(2) and a[1]>=3.: collect(a)
 		else: a[0]+=Vector2(0,134)*dt
 		if a[0].x>760 or a[0].y>677: flies.erase(a)
-	for a in particles.duplicate():
+	for j in range(particles.size()-1,-1,-1):
+		var a=particles[j]
 		a[0]+=a[1]*dt
 		a[1].y+=650*dt
 		a[2]-=dt
-		if a[2]<=0: particles.erase(a)
-	for a in texts.duplicate():
+		if a[2]<=0:
+			particles[j]=particles.back()
+			particles.pop_back()
+	for j in range(texts.size()-1,-1,-1):
+		var a=texts[j]
 		a[0].y-=dt*109
 		a[3]-=dt
-		if a[3]<=0: texts.erase(a)
+		if a[3]<=0: texts.remove_at(j)
 	queue_redraw()
 func tree_view():
 	var colors=[GOLD,MINT,Color("ff9177")]
@@ -914,7 +955,7 @@ func drawer():
 		draw_line(Vector2(116,y+10),Vector2(116,y+68),Color("162727"),3)
 		socket(Vector2(65,y+38),34,accent)
 		if tab==0:
-			dino(i,Vector2(66,y+44),.43 if i in [7,17] else .55,1,0.,c.alpha[i]>0,c.relic[2]>0)
+			thumbnail(i,Vector2(66,y+44),.43 if i in [7,17] else .55,c.alpha[i]>0)
 			title=c.NAMES[i]+"  ×"+str(c.count[i])
 			if c.alpha[i]>0: title+="   α"+str(c.alpha[i])
 			desc=c.TRAITS[i] if not c.active(i) else str(c.owned(i)%25)+"/25 to ×2   •   "+num(c.strength(i))+"/hit"

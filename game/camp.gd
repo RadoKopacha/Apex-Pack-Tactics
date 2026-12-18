@@ -130,7 +130,8 @@ func shatter(p):
 		debris.append([p+v*80,v*randf_range(110,380)-Vector2(0,200),randf(),1.5])
 func simulate(dt):
 	season+=dt
-	for a in debris.duplicate():
+	for j in range(debris.size()-1,-1,-1):
+		var a=debris[j]
 		a[1].y+=980*dt
 		a[0]+=a[1]*dt
 		a[2]+=dt*a[1].x*.04
@@ -138,7 +139,7 @@ func simulate(dt):
 			a[0].y=607
 			a[1]*=Vector2(.7,-.44)
 		a[3]-=dt
-		if a[3]<=0: debris.erase(a)
+		if a[3]<=0: debris.remove_at(j)
 func weather():
 	var night=.5-.5*cos(season*TAU/180)
 	draw_rect(Rect2(0,0,720,704),Color(.06,.05,.22,.59*night))

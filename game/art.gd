@@ -6,25 +6,52 @@ const MINT=Color("71ebaf")
 const SKIN=["77cc65","ef9252","68cce1","b599ec","f5746a"]
 var font=SystemFont.new()
 var clock=0.
+var boxes={}
+var fitted={}
+var circles={}
+var small_star=PackedVector2Array()
 func box(x,y,w,h,r,c):
-	var b=StyleBoxFlat.new()
-	b.bg_color=c
-	b.set_corner_radius_all(r)
+	var key=Vector2i(r,c.to_rgba32())
+	var b=boxes.get(key)
+	if b==null:
+		b=StyleBoxFlat.new()
+		b.bg_color=c
+		b.set_corner_radius_all(r)
+		if boxes.size()>=96: boxes.clear()
+		boxes[key]=b
 	draw_style_box(b,Rect2(x,y,w,h))
 func label(x,y,s,n,c=WHITE,w=0):
+	var value=str(s)
 	if w>0:
-		while n>12 and font.get_string_size(str(s),HORIZONTAL_ALIGNMENT_LEFT,-1,n).x>w-3: n-=1
-	draw_string(font,Vector2(x,y),str(s),HORIZONTAL_ALIGNMENT_CENTER if w else HORIZONTAL_ALIGNMENT_LEFT,w if w else -1,n,c)
+		var key=Vector2i(w,n)
+		var entries=fitted.get(key)
+		if entries==null:
+			entries={}
+			fitted[key]=entries
+		var fit=entries.get(value,0)
+		if fit==0:
+			fit=n
+			while fit>12 and font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,fit).x>w-3: fit-=1
+			if entries.size()>=64: entries.clear()
+			entries[value]=fit
+		n=fit
+	draw_string(font,Vector2(x,y),value,HORIZONTAL_ALIGNMENT_CENTER if w else HORIZONTAL_ALIGNMENT_LEFT,w if w else -1,n,c)
 func oval(p,w,h,c):
-	var points=PackedVector2Array()
-	for i in 24: points.append(p+Vector2(w,h)*Vector2.from_angle(i*TAU/24))
-	draw_colored_polygon(points,c)
+	var size=Vector2(w,h)
+	var points=circles.get(size)
+	if points==null:
+		points=PackedVector2Array()
+		var count=12 if maxf(w,h)<10 else 24
+		for i in count: points.append(size*Vector2.from_angle(i*TAU/count))
+		if circles.size()<128: circles[size]=points
+	draw_colored_polygon(Transform2D(0.,p)*points,c)
 func poly(a,c):
 	draw_colored_polygon(PackedVector2Array(a),c)
 func star(p,r,c):
-	var a=[]
-	for i in 8: a.append(p+Vector2.from_angle(i*PI/4)*r*(.3 if i%2 else 1.))
-	poly(a,c)
+	if r<.5: return
+	if small_star.is_empty():
+		for i in 8: small_star.append(Vector2.from_angle(i*PI/4)*(.3 if i%2 else 1.))
+	draw_colored_polygon(Transform2D(Vector2(r,0),Vector2(0,r),p)*small_star,c)
 func limb(a,b,r,c):
 	draw_line(a,b,c,r*2,true)
 	draw_circle(a,r,c)
@@ -462,23 +489,10 @@ func shell(center,angle,pulse,heat,charge,stage,fracture,mutation=0):
 		var a=j*TAU/24-PI/2
 		draw_arc(zero,177,a+.025,a+.232,9,GOLD if heat>j/24. else Color("12333778"),6,true)
 	if charge>0: draw_arc(zero,164,-PI/2,TAU*charge-PI/2,100,WHITE,9,true)
-	for j in 17:
-		var pts=[]
-		for i in 72:
-			var a=i*TAU/72
-			pts.append(Vector2(cos(a)*(123-j*3.4)*(1.+sin(a)*.19)-j*1.65,sin(a)*(155-j*4.4)-j*2.85))
-		var tone=Color("c27b45").lerp(Color("fff3c9"),smoothstep(1,11,j))
-		if j<3: tone=[Color("593929"),Color("ffdc87"),Color("9e562f")][j]
-		if mutation and j>2: tone=tone.lerp(gem.darkened(.68 if mutation in [2,4] else .03),.73)
-		poly(pts,tone)
-	for j in 36:
-		var v=Vector2.from_angle(j*2.4)*Vector2(88,121)*(.65+.33*sin(j*4.1))
-		if v.length()>66: oval(v,2+j%6,2+j%4,Color("9853315a"))
-	for d in [-1,1]:
-		for j in 3+era_tint%3:
-			var p=Vector2((43+j*14)*d,102-j*13+sin(era_tint+j)*6)
-			poly([p+Vector2(0,-14),p+Vector2(9,0),p+Vector2(0,13),p-Vector2(9,0)],Color("79472e"))
-			star(p,9,gem)
+	if shell_cache!=null:
+		draw_texture_rect(shell_cache.get_texture(),Rect2(-144,-168,288,336),false)
+	else:
+		draw_enamel(mutation,gem)
 	for j in mini(6,ceili(fracture*6)):
 		var a=j*2.4-.55+era_tint*.71
 		var pts=PackedVector2Array()
@@ -514,3 +528,85 @@ func shell(center,angle,pulse,heat,charge,stage,fracture,mutation=0):
 		var p=Vector2.from_angle(clock*.27+i*TAU/6)*Vector2(148,162)
 		star(p,5+3*sin(clock*3+i),WHITE)
 	draw_set_transform(zero)
+
+
+# Offscreen surfaces retain the original procedurally drawn art. Only refresh
+# on palette changes, never read pixels back from the GPU.
+var portrait_cache:SubViewport
+var shell_cache:SubViewport
+const TILE=Vector2i(224,160)
+const EGG_SIZE=Vector2i(432,504)
+var enamel_key=Vector3i(-1,-1,-1)
+var portrait_key=Vector2i(-1,-1)
+var cache_neon=false
+const PORTRAIT_SCALE=.86
+
+func cache_surface(dimensions,paint):
+	var viewport=SubViewport.new()
+	viewport.size=dimensions
+	viewport.transparent_bg=true
+	viewport.disable_3d=true
+	viewport.render_target_update_mode=SubViewport.UPDATE_ONCE
+	add_child(viewport)
+	viewport.add_child(paint)
+	return viewport
+
+func refresh_art(stage,mutation,era,neon):
+	var key=Vector2i(era,int(neon))
+	if portrait_key!=key:
+		portrait_key=key
+		var paint=portrait_cache.get_child(0)
+		paint.era_tint=era
+		paint.cache_neon=neon
+		paint.queue_redraw()
+		portrait_cache.render_target_update_mode=SubViewport.UPDATE_ONCE
+	var shell_key=Vector3i(stage,mutation,era)
+	if enamel_key!=shell_key:
+		enamel_key=shell_key
+		var paint=shell_cache.get_child(0)
+		paint.era_tint=era
+		paint.enamel_key=shell_key
+		paint.queue_redraw()
+		shell_cache.render_target_update_mode=SubViewport.UPDATE_ONCE
+
+func paint_portraits():
+	clock=.71
+	for id in 20:
+		dino(id,Vector2(TILE*Vector2i(id%5,int(id/5.)))+Vector2(128,112),PORTRAIT_SCALE,1,0.,false,cache_neon)
+func thumbnail(id,p,k,king=false):
+	if portrait_cache==null:
+		dino(id,p,k,1,0.,king,portrait_key.y==1)
+		return
+	var unit=k/PORTRAIT_SCALE
+	var origin=Vector2(TILE*Vector2i(id%5,int(id/5.)))
+	var anchor=p+Vector2(0,sin(clock*2.7+id)*1.25)
+	draw_texture_rect_region(portrait_cache.get_texture(),Rect2(anchor-Vector2(128,112)*unit,Vector2(TILE)*unit),Rect2(origin,Vector2(TILE)))
+	if king:
+		var q=p+Vector2(26,-23)
+		poly([q+Vector2(-9,6),q+Vector2(-12,-7),q+Vector2(-4,0),q+Vector2(0,-11),q+Vector2(4,0),q+Vector2(12,-7),q+Vector2(9,6)],GOLD)
+		draw_circle(q,2,LAVA)
+
+func paint_enamel():
+	draw_set_transform(Vector2(EGG_SIZE)*.5,0.,Vector2(1.5,1.5))
+	var mutation=enamel_key.y
+	var gem=JEWELS[enamel_key.x] if not mutation else Color(["ffffff","30fcd0","ff5726","9fdfff","d68eff"][mutation])
+	draw_enamel(mutation,gem)
+
+func draw_enamel(mutation,gem):
+	for j in 17:
+		var pts=[]
+		for i in 72:
+			var a=i*TAU/72
+			pts.append(Vector2(cos(a)*(123-j*3.4)*(1.+sin(a)*.19)-j*1.65,sin(a)*(155-j*4.4)-j*2.85))
+		var tone=Color("c27b45").lerp(Color("fff3c9"),smoothstep(1,11,j))
+		if j<3: tone=[Color("593929"),Color("ffdc87"),Color("9e562f")][j]
+		if mutation and j>2: tone=tone.lerp(gem.darkened(.68 if mutation in [2,4] else .03),.73)
+		poly(pts,tone)
+	for j in 36:
+		var v=Vector2.from_angle(j*2.4)*Vector2(88,121)*(.65+.33*sin(j*4.1))
+		if v.length()>66: oval(v,2+j%6,2+j%4,Color("9853315a"))
+	for d in [-1,1]:
+		for j in 3+era_tint%3:
+			var p=Vector2((43+j*14)*d,102-j*13+sin(era_tint+j)*6)
+			poly([p+Vector2(0,-14),p+Vector2(9,0),p+Vector2(0,13),p-Vector2(9,0)],Color("79472e"))
+			star(p,9,gem)

@@ -249,7 +249,9 @@ func hunt_draw(c):
 				var picked=pack.has(i)
 				slab(x,y,162,125,Color("256c5f") if picked else (SLATE if active else Color("213036")))
 				oval(Vector2(x+81,y+81),47,7,Color("101c2390"))
-				dino(i,Vector2(x+80,y+58),.54 if i in [7,17] else .74,1,.35*maxf(0.,sin(clock*3+i)) if picked else 0.,c.alpha[i]>0)
+				var zoom=.54 if i in [7,17] else .74
+				if picked: dino(i,Vector2(x+80,y+58),zoom,1,.35*maxf(0.,sin(clock*3+i)),c.alpha[i]>0)
+				else: thumbnail(i,Vector2(x+80,y+58),zoom,c.alpha[i]>0)
 				if not active:
 					draw_rect(Rect2(x+6,y+7,150,82),Color("11232799"))
 				if picked:

@@ -37,6 +37,7 @@ func _ready():
 	for path in ["res://bellow.wav","res://loon.wav"]:
 		if ResourceLoader.exists(path): clips.append(load(path))
 	if clips.size()==6: print("NEST_AUDIO")
+	prepare_music()
 func play(i,pitch=1.,db=-7.):
 	if i>=clips.size(): return
 	var player=pool[cursor]
@@ -61,22 +62,8 @@ func score(stage,enabled,dt):
 		add_child(music)
 		music.volume_db=-17
 	if not enabled:
-		music.stop()
+		if music.playing: music.stop()
 		return
-	if tracks.is_empty():
-		for j in 3:
-			var clip=AudioStreamWAV.new()
-			clip.mix_rate=16000
-			clip.format=AudioStreamWAV.FORMAT_16_BITS
-			var buf=PackedByteArray()
-			buf.resize(25600)
-			for k in 12800:
-				var t=k/16000.
-				var a=t*TAU*220
-				var sample=[sin(a)+.38*sin(a*3.01),.65*sin(a*.5)+.28*sin(a)+.1*sin(3*a),sin(a)+.24*sin(a*2.005)][j]
-				buf.encode_s16(k*2,int(sample*14500*exp(-t*[8.,6.,4.][j])*minf(1.,t*70)*(1.-t/.8)))
-			clip.data=buf
-			tracks.append(clip)
 	if music.stream!=tracks[stage]:
 		music.stream=tracks[stage]
 		music.max_polyphony=5
@@ -87,3 +74,24 @@ func score(stage,enabled,dt):
 	music.pitch_scale=pow(2.,melody[beat%16]/12.)
 	music.play()
 	beat+=1
+
+func prepare_music():
+	if tracks.is_empty():
+		for j in 3:
+			var clip=AudioStreamWAV.new()
+			clip.mix_rate=16000
+			clip.format=AudioStreamWAV.FORMAT_16_BITS
+			var decay=[8.,6.,4.][j]
+			var buf=PackedByteArray()
+			buf.resize(25600)
+			for k in 12800:
+				var t=k/16000.
+				var a=t*TAU*220
+				var sample=0.
+				match j:
+					0: sample=sin(a)+.38*sin(a*3.01)
+					1: sample=.65*sin(a*.5)+.28*sin(a)+.1*sin(3*a)
+					2: sample=sin(a)+.24*sin(a*2.005)
+				buf.encode_s16(k*2,int(sample*14500*exp(-t*decay)*minf(1.,t*70)*(1.-t/.8)))
+			clip.data=buf
+			tracks.append(clip)

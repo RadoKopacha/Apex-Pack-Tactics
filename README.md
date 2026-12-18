@@ -1,4 +1,4 @@
-# Amber Nest 0.6.1
+# Amber Nest 0.6.2
 Portrait Godot 4.4.1 idle game by Петър Николов. Open game/project.godot. Hold the egg to slam, tap amber cracks for crew attacks, feed helpers and merge groups of ten. Offline earnings cover up to eight hours at base production.
 
 ## Endless progression
@@ -43,3 +43,6 @@ Tap a portrait for evolution and stats. Select quantity on the right, then hold 
 
 ## 0.6.1
 Built on the 0.6 game. All hunt scenes, boost icons, controls and animated dinosaur models are drawn in GDScript. DNA prices for helpers, gene upgrades and skills use a 1.30 multiplier before rounding up. Shard costs, income, prestige thresholds and combat stats are unchanged. Transfer the NEST6 code through Upgrades → Keepsakes & saves.
+
+## 0.6.2
+Offscreen surfaces reuse the egg enamel and roster artwork. Active hunters keep their animated poses. Packed particle lists limit burst effects without limiting rewards. Hold purchases save on release, autosave and app pause. Use Upgrades → Keepsakes & saves to transfer your NEST6 code between installs.

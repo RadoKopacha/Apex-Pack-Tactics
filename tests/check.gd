@@ -265,6 +265,12 @@ func test():
 	up.index=0
 	g._input(up)
 	g.repeat_buy(3.)
+	assert(g.pending_purchase)
+	g._process(.01)
+	assert(not g.pending_purchase)
+	var saved=g.Colony.new()
+	saved.restore()
+	assert(saved.count[19]==2)
 	assert(g.c.count[19]==2)
 	g.bulk=1
 	assert(g.batch(0,0)==10)
@@ -295,6 +301,32 @@ func test():
 	assert(other.unpack_save(code) and other.egg==1 and other.lands==5 and other.count==g.c.count)
 	assert(not other.unpack_save(code+"X"))
 	print("HUNT_SAVE_PASS")
+	g.c=g.Colony.new()
+	g.c.muted=true
+	g.c.eras=2
+	g.c.mutation=3
+	g.c.relic[2]=1
+	g.refresh_palette()
+	assert(g.enamel_key==Vector3i(0,3,2) and g.portrait_key==Vector2i(2,1))
+	g.hunt=""
+	g.tab=0
+	g.crew.clear()
+	g.motion.clear()
+	g.particles.clear()
+	g.texts.clear()
+	g.cracks=5.
+	g.boss=0.
+	g.ember=0.
+	g.bloom=0.
+	var expected=0.
+	for i in 30:
+		g.crack(g.E,false)
+		expected+=g.c.tap()*g.c.combo()
+	assert(g.c.dna==expected and g.c.taps==30)
+	assert(g.particles.size()<=72 and g.texts.size()<=12)
+	for i in 65: g._process(1./60.)
+	assert(g.particles.is_empty() and g.texts.is_empty())
+	print("PERFORMANCE_PASS")
 	g.queue_free()
 	await process_frame
 	print("NEST_PASS")
