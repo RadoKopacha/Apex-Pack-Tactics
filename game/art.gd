@@ -36,21 +36,20 @@ func evolved(i):
 	return Color.from_hsv(fposmod(dye.h+maxi(0,era_tint-1)*.067,1.),dye.s,dye.v)
 const PAGE=preload("res://leaf.jpg")
 const SCENE=preload("res://field.jpg")
-const PLATES=preload("res://fauna.jpg")
+const PLATES=[preload("res://study0.jpg"),preload("res://study1.jpg"),preload("res://study2.jpg"),preload("res://study3.jpg"),preload("res://study4.jpg")]
 const OVA=preload("res://shell.jpg")
-# Figure boundaries measured in the illustrator's 560 x 700 proof.
+# Pixel bounds of each study on its 1536 by 1024 plate.
 const FIGURES=[
-	[1,51,136,76],[141,55,139,65],[279,34,134,103],[414,42,145,82],
-	[2,183,137,91],[139,190,136,84],[277,181,139,92],[418,159,140,121],
-	[1,318,139,94],[139,323,141,89],[280,326,137,84],[418,320,138,90],
-	[1,458,139,90],[141,445,134,108],[278,452,137,98],[416,462,143,85],
-	[1,604,136,83],[134,591,144,96],[275,596,135,90],[409,605,150,81]
+	[0,85,758,341],[776,40,760,400],[0,536,763,474],[772,541,764,440],
+	[0,16,752,441],[772,44,761,405],[1,558,757,420],[776,467,750,542],
+	[0,2,772,465],[773,43,763,419],[0,545,764,460],[765,530,771,465],
+	[3,27,760,451],[766,0,759,493],[0,504,757,493],[762,564,774,421],
+	[7,58,741,394],[761,87,775,345],[1,536,749,464],[755,570,781,412]
 ]
 func figure(i,p,w,tone=Color.WHITE):
 	var f=FIGURES[i]
 	var size=Vector2(w,w*f[3]/f[2])
-	var unit=PLATES.get_size()/Vector2(560,700)
-	draw_texture_rect_region(PLATES,Rect2(p-size*.5,size),Rect2(Vector2(f[0],f[1])*unit,Vector2(f[2],f[3])*unit),tone)
+	draw_texture_rect_region(PLATES[int(i/4.)],Rect2(p-size*.5,size),Rect2(f[0],f[1],f[2],f[3]),tone)
 
 func dino(i,p,k,dir,act=0.,king=false,neon=false,wind=0.):
 	var beat=clock*(5. if i==2 else 2.8)+i

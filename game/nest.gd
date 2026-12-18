@@ -103,6 +103,18 @@ func utility_draw():
 		label(50,862+i*155,["Copy save code","Paste save code" if pending=="" else "Confirm replacement"][i],32,INK,620)
 	label(0,1135,hint,24,INK,720)
 	label(0,1203,"Keep the code in Notes for your next install.",22,PINE,720)
+const STUDY_NOTES=[
+	"Slender jaw and a long balancing tail","A low shield of overlapping bony plates",
+	"Wings of skin and a long, pointed beak","Two long brow horns above a short beak",
+	"A swept crest extends behind the skull","Feathered arms and a raised sickle claw",
+	"Two rows of plates and a spiked tail","High shoulders carry an upright neck",
+	"A deep sail above long, narrow jaws","A powerful skull and tiny two-fingered hands",
+	"Short bull horns just above the eyes","A thick dome fringed with bony knobs",
+	"Paired crests rise over the snout","Long, curved claws on each hand",
+	"Large spikes fan out from the frill","Small ridges sit above the eyes",
+	"Imagined hybrid with a raptor’s stride","A long, low neck and a whip-like tail",
+	"A broad bill and unusually long arms","An elongated skull with a ridged brow"
+]
 func stats_draw():
 	var i=detail_id
 	paper_page()
@@ -110,8 +122,9 @@ func stats_draw():
 	label(512,86,"Folio %02d"%(i+1),31,RUST,150)
 	rule(50,114,616)
 	label(32,196,c.NAMES[i],57,INK,656)
-	var span=minf(589.,421.*FIGURES[i][2]/FIGURES[i][3])
-	figure(i,Vector2(360,448),span)
+	var span=minf(615.,393.*FIGURES[i][2]/FIGURES[i][3])
+	figure(i,Vector2(360,424),span)
+	label(34,662,STUDY_NOTES[i],27,SEPIA,652)
 	for j in 17:
 		draw_line(Vector2(201+j*20,700),Vector2(201+j*20,700-(14 if j%4==0 else 6)),SEPIA,1.3)
 	rule(201,700,320)
@@ -252,7 +265,7 @@ func calls_view():
 	label(71,995,"Sound & vibration",29,INK)
 	stamp(485,938,158,84,PINE)
 	label(485,991,"Off" if c.muted else "On",32,PINE,158)
-	label(55,1078,"Lifetime DNA   "+num(c.lifetime)+"     /     v0.8",23,INK,610)
+	label(55,1078,"Lifetime DNA   "+num(c.lifetime)+"     /     v0.9",23,INK,610)
 	rule(64,1110,592)
 	label(54,1170,"Back to nest",36,RUST,612)
 func strike_fx():
@@ -364,7 +377,7 @@ var started=0
 func _ready():
 	var print_material=ShaderMaterial.new()
 	print_material.shader=preload("res://print.gdshader")
-	print_material.set_shader_parameter("plate_size",PLATES.get_size())
+	print_material.set_shader_parameter("plate_size",PLATES[0].get_size())
 	material=print_material
 	font.font_names=PackedStringArray(["Arial","Roboto"])
 	font.font_weight=600
