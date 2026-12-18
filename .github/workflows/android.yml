@@ -84,5 +84,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "nest-$GITHUB_RUN_NUMBER" Amber-Nest.apk --target "$GITHUB_SHA" --prerelease --title "Amber Nest 0.6" --notes "Hunting Grounds, territories, 20 species, shell fracture stages and save codes. Separate debug install with fresh progress."
+          gh release create "nest-$GITHUB_RUN_NUMBER" Amber-Nest.apk --target "$GITHUB_SHA" --prerelease --title "Amber Nest 0.7" --notes "Illustrated dinosaur portraits, parchment field journal, evolutionary tree and critical hit effects. Separate debug install with fresh progress."
           gh release view "nest-$GITHUB_RUN_NUMBER" --json assets --jq '.assets[].url'
+
