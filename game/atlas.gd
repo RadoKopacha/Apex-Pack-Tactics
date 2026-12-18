@@ -125,3 +125,109 @@ const TARGETS=[6e12,18e12,54e12,162e12,486e12]
 static func tempo(era,slot):
 	if slot==0 and era%5==0: return 1.
 	return 1.+.04*((slot*7+era%5*3)%5-2)
+
+# Silhouette scale, tail lift, forward reach, hide, marking. Indexed by catalogue number.
+const STUDIES=[
+  [78,21,9,2,3], # Coelophysis
+  [94,-7,0,4,2], # Scelidosaurus
+  [82,-18,2,5,1], # Eudimorphodon
+  [101,9,-14,3,6], # Plateosaurus
+  [81,23,0,0,4], # Thecodontosaurus
+  [75,4,16,6,0], # Eoraptor
+  [110,-17,13,1,4], # Isanosaurus
+  [106,1,11,4,5], # Riojasaurus
+  [92,29,9,7,3], # Herrerasaurus
+  [96,3,-8,2,1], # Liliensternus
+  [90,-8,18,5,0], # Zupaysaurus
+  [79,11,-7,1,5], # Guaibasaurus
+  [70,13,2,0,2], # Peteinosaurus
+  [82,-10,-10,3,4], # Saturnalia
+  [96,22,17,6,1], # Mussaurus
+  [82,35,6,4,3], # Staurikosaurus
+  [114,-11,-3,0,2], # Lessemsaurus
+  [96,22,4,2,5], # Dimorphodon
+  [108,5,9,7,0], # Melanorosaurus
+  [99,-6,-12,5,4], # Lophostropheus
+  [68,32,12,3,0], # Compsognathus
+  [82,2,4,1,2], # Scutellosaurus
+  [84,-25,6,2,3], # Rhamphorhynchus
+  [97,-12,-6,0,1], # Camptosaurus
+  [83,15,0,6,5], # Dryosaurus
+  [81,33,-2,5,4], # Ornitholestes
+  [98,29,3,4,1], # Kentrosaurus
+  [116,-13,-14,7,6], # Brachiosaurus
+  [101,17,10,3,2], # Dilophosaurus
+  [102,7,-4,2,3], # Ceratosaurus
+  [106,-5,13,5,5], # Torvosaurus
+  [75,16,-9,7,1], # Heterodontosaurus
+  [99,27,3,1,0], # Cryolophosaurus
+  [75,3,5,6,4], # Pterodactylus
+  [105,12,0,0,3], # Stegosaurus
+  [99,19,14,4,6], # Allosaurus
+  [89,1,8,3,2], # Huayangosaurus
+  [108,41,16,6,0], # Diplodocus
+  [112,-4,5,5,4], # Apatosaurus
+  [74,-28,6,7,5], # Archaeopteryx
+  [77,-16,2,5,6], # Microraptor
+  [106,13,2,1,3], # Ankylosaurus
+  [97,7,2,0,1], # Pteranodon
+  [109,2,8,4,3], # Triceratops
+  [100,13,-4,2,2], # Parasaurolophus
+  [83,22,17,3,5], # Velociraptor
+  [97,-6,4,6,0], # Edmontonia
+  [101,22,-6,7,1], # Amargasaurus
+  [107,-11,15,0,3], # Spinosaurus
+  [116,3,6,3,2], # T. rex
+  [104,25,-4,2,5], # Carnotaurus
+  [90,-8,2,6,3], # Pachycephalosaurus
+  [80,30,-9,1,0], # Oviraptor
+  [109,-9,-12,5,4], # Therizinosaurus
+  [103,16,-4,7,1], # Styracosaurus
+  [100,32,9,4,0], # Utahraptor
+  [104,6,3,3,4], # Quetzalcoatlus
+  [115,-18,2,1,5], # Argentinosaurus
+  [105,6,17,0,6], # Deinocheirus
+  [110,17,16,6,2], # Giganotosaurus
+  [79,26,3,4,5], # Leaellynasaura
+  [100,-4,2,5,1], # Antarctopelta
+  [83,-26,2,7,6], # Ikrandraco
+  [110,6,4,3,2], # Pachyrhinosaurus
+  [101,-14,17,6,3], # Edmontosaurus
+  [76,31,1,0,0], # Troodon
+  [83,0,6,4,2], # Minmi
+  [108,21,15,1,1], # Austrosaurus
+  [101,1,17,6,5], # Baryonyx
+  [97,-4,5,7,4], # Nanuqsaurus
+  [109,15,7,5,3], # Yutyrannus
+  [80,18,11,2,0], # Stegoceras
+  [71,39,5,3,4], # Sinosauropteryx
+  [90,13,-10,4,1], # Falcarius
+  [91,-4,3,0,3], # Udanoceratops
+  [87,4,17,1,2], # Dromaeosaurus
+  [102,-10,6,7,2], # Borealopelta
+  [109,-3,-12,5,5], # Mamenchisaurus
+  [82,10,6,0,6], # Nyctosaurus
+  [108,2,9,4,0], # Hatzegopteryx
+  [71,38,-7,6,5], # Reedskipper
+  [106,0,5,5,6], # Basaltback
+  [93,-30,8,1,4], # Moonveil
+  [112,14,1,0,2], # Thornbastion
+  [94,-5,-11,7,6], # Echoheart
+  [82,36,17,5,4], # Wispclaw
+  [102,25,6,3,5], # Lanternspine
+  [109,-1,-4,4,1], # Cloudgrazer
+  [105,-18,16,6,0], # Tidejaw
+  [114,-3,10,2,3], # Ashmaw
+  [105,27,-9,7,2], # Emberhorn
+  [78,20,-2,1,4], # Glasswing
+  [82,-5,-11,3,5], # Sunhalo
+  [105,1,-12,0,1], # Mossreaper
+  [114,9,8,4,3], # Goldentusk
+  [93,-20,9,5,6], # Nightkite
+  [109,18,6,2,0], # Forgeback
+  [113,32,6,6,4], # Starwalker
+  [98,-30,7,7,1], # Stormplume
+  [118,5,4,5,2], # Eclipse Tyrant
+]
+static func scale_for(era,slot):
+	return STUDIES[model(era,slot)][0]*.01

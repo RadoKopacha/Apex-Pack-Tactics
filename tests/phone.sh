@@ -5,7 +5,7 @@ adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell wm size 720x1280
 adb shell wm density 280
 adb logcat -c
-adb shell monkey -p com.petarnikolov.ambernest.wings -c android.intent.category.LAUNCHER 1
+adb shell monkey -p com.petarnikolov.ambernest.folio -c android.intent.category.LAUNCHER 1
 wait_for() {
   for i in $(seq 1 50); do
     if adb logcat -d | grep -q "$1"; then return 0; fi
@@ -35,6 +35,14 @@ adb shell input tap 516 820
 wait_for ERA_LEDGER
 sleep 1
 adb exec-out screencap -p > eras.png
+adb shell input tap 350 180
+sleep 1
+adb shell input tap 265 613
+wait_for GUIDE_STUDY_9
+sleep 1
+adb exec-out screencap -p > specimen.png
+adb shell input tap 640 1150
+adb shell input tap 360 1150
 adb shell input tap 60 65
 adb shell input tap 483 60
 wait_for FIELD_CAMP
@@ -90,5 +98,5 @@ adb shell input tap 624 157
 adb exec-out screencap -p > skills.png
 adb shell input tap 60 66
 wait_for NEST_MAP_CLOSED
-adb shell pidof com.petarnikolov.ambernest.wings
+adb shell pidof com.petarnikolov.ambernest.folio
 if adb logcat -d | grep -E "Invalid polygon data|SCRIPT ERROR|Fatal signal|FATAL EXCEPTION"; then exit 1; fi

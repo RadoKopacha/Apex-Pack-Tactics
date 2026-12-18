@@ -61,203 +61,394 @@ const Bestiary=preload("res://atlas.gd")
 func evolved(i):
 	var dye=Color(["94df38","ff9255","44e6ec","c6a6ff","ff689b","00cea1","cbdf5c","66aaff","ffbb34","e85737","ff576e","f6db86","4fde78","9593fa","ed8af2","ffba55","7297ff","c5df5a","57e4b7","dd609f","ffbc69","52fcb7","ae8aff","f282aa","5acafa"][i])
 	return Color.from_hsv(fposmod(dye.h+maxi(0,era_tint-1)*.067,1.),dye.s,dye.v)
-func point_tip(a,b,w,tone):
+const LINE=Color("302329")
+const HORN=Color("fff1bf")
+const HIDE=["388984","597cb0","ce5b36","bb843b","7f9745","50486d","539caa","a84b5f"]
+const FLASH=["ffb34e","ff8262","ffe399","fbb94a","e3ebac","76d9cb","f8845a","ffe164"]
+func spear(a,b,w,tone):
+	if a.distance_squared_to(b)<.04: return
 	var n=(b-a).normalized().orthogonal()*w
 	poly([a+n,b,a-n],tone)
+func barb(a,b,w,tone):
+	spear(a,b,w+1.25,LINE)
+	spear(a,a.lerp(b,.87),w,tone)
+func taper(a,b,wa,wb,tone):
+	if a.distance_squared_to(b)<.04: return
+	var n=(b-a).normalized().orthogonal()
+	poly([a+n*wa,b+n*wb,b-n*wb,a-n*wa],tone)
+func shaft(a,b,wa,wb,tone):
+	taper(a,b,wa+1.2,wb+1.2,LINE)
+	taper(a,b,wa,wb,tone)
+	draw_circle(a,wa,tone)
+	draw_circle(b,wb,tone)
+func field_leg(hip,floor_y,phase,side,quad,r,tone,gait,feature):
+	var ankle=Vector2(hip.x+phase*8+side*10,floor_y-maxf(0.,phase)*6)
+	var knee=hip+Vector2((5 if quad else 12)+phase*3,(floor_y-hip.y)*.45)
+	var heel=ankle+Vector2(-4 if quad else -10,-11)
+	shaft(hip,knee,r*1.52,r*.87,tone)
+	shaft(knee,heel,r*.85,r*.62,tone.darkened(.09))
+	shaft(heel,ankle,r*.61,r*.51,tone)
+	oval(ankle+Vector2(3,0),r+4,4.6,LINE)
+	oval(ankle+Vector2(3,-1),r+3,3.4,tone)
+	for m in 3:
+		var q=ankle+Vector2(2+m*3,0)
+		spear(q,q+Vector2(4,4),2,HORN)
+	if gait=="raptor":
+		draw_arc(ankle+Vector2(10,-4),6,-1.7,1.35,7,LINE,3)
+		if feature=="sickle": draw_arc(ankle+Vector2(10,-4),5,-1.55,1.3,7,HORN,1.6)
+
+func flight_span(span,side,beat,act,bird,feature,tone,flash):
+	var joint=Vector2(side*span*.43,-23-span*.3*beat+act*11)
+	var outer=joint+Vector2(side*span*.71,-span*.34-15*beat+act*21)
+	var root_pos=Vector2(side*4,2)
+	var trailing=Vector2(side*span*.53,joint.y+span*.43)
+	var elbow=joint.lerp(outer,.52)+Vector2(0,span*.24)
+	poly([root_pos,joint,trailing],tone)
+	poly([joint,elbow,trailing],tone)
+	poly([joint,outer,elbow],tone)
+	if bird or feature in ["moon","shard"]:
+		for j in 10:
+			var start=joint.lerp(outer,j*.096)
+			var tip=start+Vector2(side*(j*2-7),span*(.61-j*.038))
+			barb(start,tip,span*.095,tone.lightened(.03*j))
+			if j%2==0: spear(start.lerp(tip,.52),start.lerp(tip,.86),2.6,flash)
+	else:
+		for j in 4:
+			var d=trailing.lerp(elbow,j*.33)
+			draw_line(joint,d,tone.darkened(.37),1.6,true)
+		spear(joint.lerp(outer,.19),elbow,4,flash)
+		barb(joint,joint+Vector2(side*5,-11),3,HORN)
+	limb(root_pos,joint,4,LINE)
+	limb(root_pos,joint,2.7,tone.lightened(.22))
+	limb(joint,outer,2,LINE)
+	draw_line(joint,outer,flash,1.4,true)
+
+func field_tail(w,h,tail,feature,gait,shade,base,belly,sway):
+	var start=Vector2(-w*.54,-2)
+	var bend=start.lerp(tail,.38)+Vector2(0,-2)
+	var end=tail.lerp(bend,.43)+Vector2(0,4+sway*3)
+	var thick=h*.65
+	if gait in ["wing","bird"]: thick=4.5
+	if feature in ["sail","fin"]: thick=h*.92
+	for coat in [1.35,0.]:
+		var color=LINE if coat else base
+		taper(start,bend,thick+coat,thick*.68+coat,color)
+		taper(bend,end,thick*.68+coat,thick*.31+coat,color)
+		taper(end,tail,thick*.31+coat,.65+coat,color)
+		draw_circle(bend,thick*.68+coat,color)
+		draw_circle(end,thick*.31+coat,color)
+	draw_line(bend+Vector2(0,thick*.37),end+Vector2(0,thick*.17),belly,2,true)
+	for j in 3:
+		var q=bend.lerp(end,.13+j*.31)
+		var r=thick*(.48-j*.1)
+		spear(q-Vector2(0,r),q+Vector2(-2,r),3,shade)
+	if feature in ["club","hammer"]:
+		oval(tail,17,11,LINE)
+		oval(tail,15,9,shade)
+		oval(tail-Vector2(0,3),13,5,base)
+		for j in [-1,1]:
+			oval(tail+Vector2(j*7,-3),4,3,belly)
+			if feature=="hammer": barb(tail,tail+Vector2(-7,j*26),9,MINT)
+	elif feature in ["vane","plume","four","forked","moon","shard"] or gait=="bird":
+		var fan=23 if feature in ["forked","plume"] else 12
+		for j in range(-2,3):
+			if feature=="forked" and abs(j)<2: continue
+			barb(end,tail+Vector2(-7+abs(j)*3,fan*j*.5),5,base if j%2 else shade)
+	elif gait=="plates" or feature=="spike":
+		for j in 4:
+			var q=tail.lerp(end,j*.23)
+			barb(q,q+Vector2(-13,-21 if j%2 else 16),4,HORN)
+	elif feature in ["sail","fin","quill"]:
+		for j in 6:
+			var q=end.lerp(tail,j*.15)
+			spear(q,q+Vector2(-11,-17+j*2),5,shade)
+	elif feature=="whip":
+		draw_line(tail,tail+Vector2(-9,-7+sway*4),LINE,1.7,true)
+
+func dorsal(w,h,feature,gait,shade,base,flash):
+	if gait=="plates":
+		for j in 9:
+			var q=Vector2(-w*1.26+j*w*.24,-h*.54+abs(j-5)*1.8)
+			var height=15+sin(j*.37)*25
+			if feature=="shoulder" or feature=="spike":
+				barb(q,q+Vector2(-21+j*2,-height),7,HORN)
+			else:
+				var tip=q+Vector2(-11+j*2,-height)
+				var points=PackedVector2Array([q-Vector2(5,0),q.lerp(tip,.66)-Vector2(8,0),tip,q.lerp(tip,.7)+Vector2(7,0),q+Vector2(5,0)])
+				draw_colored_polygon(points,flash)
+				draw_polyline(points,LINE,2,true)
+				spear(q,tip,4,shade)
+				if feature=="lamp": crystal(tip,6,MINT)
+	if feature in ["sail","fin","hump","mane","quill","eclipse"]:
+		var prev=Vector2(-w*1.25,-3)
+		for j in 12:
+			var at=Vector2(-w*1.14+j*w*.194,-h*.5)
+			var top=at+Vector2(-5,-8-sin(j*PI/12.)*(45 if feature in ["sail","eclipse"] else 28))
+			if feature=="fin": top.y-=absf(6-j)*1.3+8*(j%2)
+			if feature=="eclipse": top.y+=j%2*13
+			if feature in ["mane","quill"]:
+				barb(at,at+Vector2(-14,-13-abs(j-5)*1.6),5,shade)
+			elif j:
+				var end=Vector2(prev.x,0)
+				poly([end,prev,top,Vector2(top.x,0)],flash if feature!="hump" else base)
+				draw_line(prev,top,LINE,3,true)
+				spear(top,at,2.5,shade)
+				if feature=="eclipse" and j%2: crystal(top,6,MINT)
+			prev=top
+
+func skull_study(p,r,m,gait,feature,act,base,shade,flash,belly,wild,specimen):
+	var carn=gait in ["hunter","raptor"]
+	var wing=gait=="wing"
+	var mask=gait in ["frill","armor","plates"]
+	var jaw=act*(14 if carn else 6)+ (3 if carn else 0)
+	if carn: m+=r*.55
+	elif mask: m+=r*.37
+	else: m+=r*.24
+	var nose=p+Vector2(m,1)
+	var brow=p-Vector2(0,r*.78)
+	if gait=="frill":
+		var hub=p-Vector2(r*.74,5)
+		oval(hub,r*1.14,r*1.5,LINE)
+		oval(hub,r*1.04,r*1.4,flash)
+		oval(hub,r*.91,r*1.22,shade)
+		for j in 9:
+			var ray=Vector2.from_angle(2.12+j*.375)
+			var q=hub+ray*Vector2(r,r*1.36)
+			if feature in ["crown","thorn"]: barb(q,q+ray*(19 if wild else 14),5,HORN)
+			else: draw_circle(q,2.4,HORN)
+			oval(hub+ray*r*.76,3,4,flash)
+	if feature in ["tube","spear"]:
+		var tip=brow+Vector2(-39,-17 if feature=="tube" else -9)
+		shaft(brow,tip,8,2 if feature=="spear" else 4,shade)
+		draw_line(brow,tip,flash,3,true)
+	elif feature=="antler":
+		var branch=brow+Vector2(-14,-29)
+		limb(brow,branch,3,shade)
+		limb(branch,branch+Vector2(-25,7),2,shade)
+		limb(branch,branch+Vector2(-9,-16),2,shade)
+	elif feature in ["halo","loop","ram","eclipse","moon"]:
+		var center=brow+Vector2(-7,-9)
+		draw_arc(center,15,-.4,TAU-.75,26,LINE,8,true)
+		draw_arc(center,15,-.4,TAU-.75,26,flash,5,true)
+		if feature=="ram": draw_arc(center,9,PI*.3,TAU,19,HORN,4,true)
+	if feature in ["twin","fan","crest","comb"]:
+		for j in (2 if feature=="twin" else 1):
+			var q=brow+Vector2(j*12-3,-4)
+			var width=6 if feature=="twin" else 11
+			oval(q,width+1,13,LINE)
+			oval(q,width,11,flash)
+			spear(q+Vector2(2,7),q-Vector2(2,9),4,shade)
+	var slim=feature in ["needle","sail","hook","fin"] or gait in ["duck","runner","bird"]
+	var lip=r*(.38 if slim else .58)
+	var jaw_tip=nose+Vector2(-2,lip*.79+jaw)
+	var chin=p+Vector2(1,r*.55)
+	if carn:
+		poly([p+Vector2(0,2),nose+Vector2(-1,1),jaw_tip,chin],Color("692537"))
+		spear(chin,jaw_tip,3.8,Color("d86554"))
+	shaft(chin,jaw_tip,r*.38,2 if wing else lip*.39,shade)
+	draw_line(chin+Vector2(0,3),jaw_tip+Vector2(0,1),belly,2.4,true)
+	if wing:
+		barb(p,nose+Vector2(8,3),r*.84,HORN)
+		if feature=="keel": barb(p+Vector2(15,3),p+Vector2(15,22),8,flash)
+	else:
+		var top=p+Vector2(minf(r*.61,m*.3),-r*.66)
+		var upper=PackedVector2Array([p-Vector2(3,0),top,nose-Vector2(6,lip),nose+Vector2(1,-lip*.54),nose+Vector2(1,lip*.56),nose+Vector2(-3,lip*.84),p+Vector2(0,lip*.9)])
+		draw_colored_polygon(upper,base)
+		draw_polyline(upper,LINE,1.9,true)
+		draw_line(top,nose-Vector2(4,lip*.71),base.lightened(.32),1.8,true)
+		if carn or feature=="tusk":
+			for j in 5:
+				var q=p+Vector2(m*(.41+j*.122),lip*.74)
+				spear(q,q+Vector2(-1,4+j%2*2),1.7,HORN)
+		if gait=="duck" or feature in ["beak","hook"] or mask:
+			barb(nose-Vector2(3,1),nose+Vector2(9,5),lip*.84,shade if gait=="duck" else HORN)
+		draw_circle(nose-Vector2(4,lip*.38),1.7,LINE)
+	if feature=="teeth":
+		for j in 4:
+			var q=p+Vector2(m*(.38+j*.15),4)
+			spear(q,q+Vector2(1,5),1.5,HORN)
+	var outline=PackedVector2Array()
+	var skull_points=[Vector2(-.86,.19),Vector2(-.68,-.58),Vector2(-.24,-.91),Vector2(.37,-.84),Vector2(.79,-.56),Vector2(.66,.27),Vector2(.21,.64),Vector2(-.38,.54)]
+	if carn:
+		skull_points=[Vector2(-.91,.16),Vector2(-.72,-.63),Vector2(-.37,-.85),Vector2(.4,-.78),Vector2(.82,-.5),Vector2(.58,.34),Vector2(.04,.77),Vector2(-.61,.53)]
+	if mask:
+		skull_points=[Vector2(-.78,.13),Vector2(-.66,-.42),Vector2(-.2,-.71),Vector2(.43,-.65),Vector2(.89,-.34),Vector2(.67,.47),Vector2(.32,.68),Vector2(-.59,.48)]
+	for v in skull_points: outline.append(p+v*r)
+	draw_colored_polygon(outline,base)
+	for j in [0,1,2,3,5,6,7]:
+		draw_line(outline[j],outline[(j+1)%8],LINE,1.3,true)
+	poly([outline[0],p+Vector2(.36*r,.12*r),outline[6],outline[7]],shade)
+	poly([outline[1],outline[2],outline[3],p+Vector2(-r*.36,-r*.45)],base.lightened(.3))
+	if not wing:
+		draw_line(p+Vector2(.48*r,.36*r),nose+Vector2(-1,lip*.66),LINE,1.4,true)
+		if m>r*1.35:
+			poly([p+Vector2(.65*r,-.32*r),nose-Vector2(7,lip*.41),p+Vector2(r*.74,.08*r)],shade)
+			draw_circle(nose-Vector2(4,lip*.38),1.6,LINE)
+	for j in 3:
+		draw_line(p+Vector2(-r*.63+j*3,r*.11),p+Vector2(-r*.52+j*3,r*.33),base.lightened(.23),1,true)
+	if feature in ["three","horns"]:
+		for side in [-1,1]:
+			var q=brow+Vector2(side*7,1)
+			barb(q,q+Vector2(27 if feature=="three" else side*10,-19),5,HORN)
+	if feature in ["nose","crown","three","thorn"]: barb(nose-Vector2(4,3),nose+Vector2(5,-23),5,HORN)
+	if specimen in [40,45,55,65,69,70,75,85]:
+		for tuft in 4:
+			spear(p+Vector2(-r*.36,-r*.52+tuft*3),p+Vector2(-r-10+tuft*2,-r+tuft*3),3,flash)
+	if feature in ["boss","dome"]:
+		oval(brow,r,10,LINE)
+		oval(brow,r-1,9,HORN)
+		oval(brow-Vector2(2,4),r*.52,3,Color.WHITE)
+	if specimen==27:
+		oval(brow,7,5,base)
+		draw_circle(brow+Vector2(2,-2),1.6,LINE)
+	if (feature in ["brow","mane","quill"] and specimen!=27) or specimen==35:
+		barb(brow,brow+Vector2(-14,-9),6,flash)
+	if feature in ["shard","thorn","geode"]: crystal(brow-Vector2(2,8),10,MINT)
+	if feature=="tusk": draw_arc(nose+Vector2(9,-3),13,-.7,2.4,12,HORN,5,true)
+	var eye=p+Vector2(r*.16,-r*.25)
+	var size=6 if feature=="owl" else clampf(r*.23,2.7,4.7)
+	draw_circle(eye,size+1,LINE)
+	if fposmod(clock+specimen*.31,4.)>.12:
+		draw_circle(eye,size-.7,MINT if wild else GOLD)
+		oval(eye+Vector2(.7,0),size*.42,size*.74,LINE)
+		draw_circle(eye+Vector2(1,-1.6),1.1,Color.WHITE)
+	if carn: draw_line(eye-Vector2(size+2,size+1),eye+Vector2(size+2,-size*.42),LINE,2.6,true)
 
 func dino(i,p,k,dir,act=0.,king=false,neon=false,wind=0.):
-	var form=Bestiary.form(era_tint,i)
+	var id=Bestiary.model(era_tint,i)
+	var form=Bestiary.FORMS[id]
+	var study=Bestiary.STUDIES[id]
 	var gait=form[1]
 	var w=form[2]
 	var h=form[3]
-	var skull=form[6]
-	var muzzle=form[7]
 	var span=form[9]
 	var feature=form[10]
 	var winged=form[0]=="F"
 	var quad=gait in ["armor","giant","frill","plates"]
-	var sweep=gait in ["armor","plates"]
 	var wild=era_tint%5==4
+	var sweep=gait in ["armor","plates"]
 	act=clampf(act,0.,1.)
 	var t=clock*(4.2 if quad else 6.7)+i*1.93
 	var stride=sin(t)
 	var sway=sin(t*.53)
-	var base=Color(["8eb563","55acbc","cf7551","b39a63"][["H","F","C","O"].find(form[0])])
-	if neon: base=evolved(i)
-	var shade=base.darkened(.42)
-	var deep=shade.darkened(.32)
+	var base=Color(HIDE[study[3]])
+	if neon: base=base.lerp(evolved(i),.52)
+	var shade=base.darkened(.44)
 	var light=base.lightened(.32)
-	var ivory=Color("f7dda4")
-	var flare=Color("ffba47") if not wild else Color("85f8da")
-	var lean=(.26 if winged else (.17 if not sweep else -.26))*act-wind*.16
-	draw_set_transform(p+Vector2(0,2*stride+wind*5),dir*lean,Vector2(k*dir,k*(1.+sway*.019)))
-	var neck=Vector2(form[4]+act*7,-form[5]+sway*2+wind*7)
+	var belly=Color("f9d99a").lerp(light,.25)
+	var flash=Color(FLASH[study[3]])
+	if wild: flash=flash.lerp(MINT,.54)
+	var lean=(.26 if winged else (.15 if not sweep else -.23))*act-wind*.16
+	k*=Bestiary.scale_for(era_tint,i)
+	draw_set_transform(p+Vector2(0,1.3*stride+wind*5),dir*lean,Vector2(k*dir,k*(1.+sway*.018)))
+	var neck=Vector2(form[4]+study[2]*.74+act*8,-form[5]+sway*2+wind*6)
 	if gait=="frill": neck.y+=act*9
-	var tail=Vector2(-form[8]+wind*13,-10+sway*7)
-	if sweep: tail.y+=wind*24-act*47
+	var tail=Vector2(-form[8]+wind*13,-study[1]+sway*7)
+	if sweep: tail.y+=wind*24-act*44
 	if winged: tail.y+=stride*8
-	if gait=="raptor": tail.y-=10
-	var joint=Vector2(-w*.86,1)
-	var mid=joint.lerp(tail,.49)+Vector2(0,6)
-	limb(joint,mid,h*.42,shade)
-	point_tip(mid,tail,h*.44,base)
-	if feature in ["club","hammer"]:
-		oval(tail,16,11,deep)
-		oval(tail-Vector2(0,3),14,9,light)
-		if wild:
-			for side in [-1,1]: point_tip(tail,tail+Vector2(-7,side*27),9,flare)
-	elif feature in ["vane","plume","four","forked","moon"]:
-		for side in [-1,1]:
-			point_tip(tail.lerp(mid,.55),tail+Vector2(-9,side*(21 if feature=="forked" else 10)),6,light)
-	elif gait=="plates" or feature=="spike":
-		for j in 4:
-			var q=tail.lerp(mid,j*.25)
-			point_tip(q,q+Vector2(-12,-19 if j%2 else 16),5,ivory)
-	elif feature in ["sail","fin","quill","shard"]:
-		for j in 7:
-			var q=mid.lerp(tail,j*.13)
-			point_tip(q,q+Vector2(-13,-16+j),5,light)
+	if gait=="raptor": tail.y-=9
+	if not winged: span+=10 if quad else 13
+	var hip=Vector2(-w*.36,2)
+	var radius=clampf(h*.316,3.7,9)
 	if winged:
+		flight_span(span,1,stride,act,gait=="bird",feature,shade,flash)
 		for side in [-1,1]:
-			var wrist=Vector2(side*span*.51,-22-stride*span*.29+act*13)
-			var tip=wrist+Vector2(side*span*.53,-span*.39-stride*12+act*28)
-			var root_pos=Vector2(side*9,2)
-			var tone=shade if side>0 else base
-			var edge=tip+Vector2(-side*6,16)
-			if absf((wrist-root_pos).cross(edge-root_pos))>1.: poly([root_pos,wrist,edge],tone)
-			point_tip(wrist,tip,8,tone)
-			limb(root_pos,wrist,4,light)
-			if gait=="bird" or feature=="moon":
-				for j in 7:
-					var f=wrist.lerp(tip,j*.13)
-					point_tip(f,f+Vector2(-side*12,32-j*2),6,light if j%2 else shade)
-			else:
-				limb(wrist,tip,2,ivory)
-				point_tip(wrist,wrist+Vector2(side*7,-12),3,ivory)
-			var foot=Vector2(-22+side*9,22+stride*3)
-			limb(Vector2(-9,3),foot,3,shade)
-			if feature=="four": point_tip(foot,foot+Vector2(-33,4),9,light)
+			var foot=Vector2(-22+side*9,20+stride*3)
+			shaft(Vector2(-9,3),foot,3,1.6,shade)
+			draw_arc(foot,4,.2,2.4,6,LINE,2)
+			if feature=="four": barb(foot,foot+Vector2(-33,4),9,light)
 	else:
-		for leg in (4 if quad else 2):
-			var side=1 if leg%2 else -1
-			var x=(-w*.57 if leg<2 else w*.6) if quad else -w*.28
-			var phase=stride*side*(-1 if leg>=2 else 1)
-			var knee=Vector2(x+side*5+(4 if quad else 12),span*.53+7)
-			var ankle=Vector2(x+phase*10+side*6,span+12-maxf(0.,phase)*6)
-			var r=clampf(h*.36,4,10)
-			var tone=shade if side<0 else base
-			limb(Vector2(x,0),knee,r*1.27,tone)
-			limb(knee,ankle,r*.74,tone)
-			limb(ankle,ankle+Vector2(10,0),r*.62,deep)
-			if feature=="sickle": draw_arc(ankle+Vector2(12,-7),7,-1.3,1.8,8,ivory,3)
-	var origin=Vector2(w*.48,-3)
-	var bend=origin.lerp(neck,.55)+Vector2(5,2)
-	var girth=clampf(h*.55,6,14)
-	limb(origin,bend,girth,base)
-	limb(bend,neck,minf(girth,skull*.88),base)
+		field_leg(hip+Vector2(-5,0),span+12,-stride,-1,quad,radius,shade,gait,feature)
+		if quad: field_leg(Vector2(w*.59,1),span+12,stride,-1,true,radius*.9,shade,gait,feature)
+	field_tail(w,h,tail,feature,gait,shade,base,belly,sway)
+	dorsal(w,h,feature,gait,shade,base,flash)
+	var origin=Vector2(w*.44,-3)
+	if gait=="giant": neck.x+=7
+	var bend=origin.lerp(neck,.55)+Vector2(2,2)
+	if gait=="giant": bend+=Vector2(-8 if id in [27,77,87] else 5,1)
+	var girth=clampf(h*.6,6,16)
+	if gait=="giant": girth=h*.48
+	shaft(origin,bend,girth*1.32,girth,base)
+	shaft(bend,neck,girth,minf(girth,form[6]*.79),base)
+	if gait=="giant":
+		for j in 6:
+			var spot=bend.lerp(neck,.14*j)
+			spear(spot+Vector2(-girth*.55,0),spot+Vector2(-girth*.26,5),2,shade)
+	var edge=(neck-bend).normalized().orthogonal()
+	taper(bend+edge*girth*.68,neck+edge*form[6]*.42,girth*.24,1.5,belly)
 	if feature in ["fork","branch","stars"]:
-		for j in 7:
-			var q=bend.lerp(neck,j/7.)
-			var end=q+Vector2(-21,-15+j*2)
-			limb(q,end,2,ivory)
-			if feature=="branch": point_tip(end,end+Vector2(5,-11),4,light)
-			if feature=="stars": star(end,5,flare)
-	if gait=="plates" or feature in ["sail","fin","hump","mane","quill","eclipse"]:
+		for j in 8:
+			var q=origin.lerp(neck,.14+j*.092)
+			var tip=q+Vector2(-26,-15+j*2)
+			barb(q,tip,3,HORN)
+			if feature=="branch": spear(tip,tip+Vector2(5,-11),4,light)
+			if feature=="stars": star(tip,5,flash)
+	oval(Vector2.ZERO,w+1,h+1,LINE)
+	oval(Vector2.ZERO,w,h,base)
+	oval(Vector2(1,h*.36),w*.83,h*.59,belly)
+	oval(Vector2(-2,-h*.23),w*.87,h*.74,base)
+	for j in 6:
+		var q=Vector2((-2.5+j)*w*.26,-h*.88+abs(j-2.5)*h*.104)
+		match study[4]:
+			0: oval(q+Vector2(0,5),4,5,shade)
+			1: spear(q,q+Vector2(-5,h*.84+j%2*4),4,shade)
+			2: barb(q,q+Vector2(-6,-5-j%3*3),3,flash)
+			3: spear(q,q+Vector2(4,h*.8),4,shade)
+			4: oval(q+Vector2(0,4),3,4,flash)
+			5: spear(q,q+Vector2(-10,-j%3*3),4,light)
+			6: oval(q+Vector2(0,4),5,4,shade)
+		if j%2==0: draw_circle(q+Vector2(2,8),1.6,flash)
+	if id in [69,70,72,93,98]:
 		for j in 9:
-			var a=Vector2(-w+j*w*.22,-h*.5)
-			var height=(14+sin(j*PI/9.)*(31 if feature=="sail" else 20))
-			if feature in ["mane","quill"]: height*=.62
-			var b=a+Vector2(-6,-height)
-			point_tip(a,b,13 if feature in ["sail","hump"] else 7,shade if j%2 else light)
-			if feature=="leaf": oval(b+Vector2(2,7),7,10,base)
-			if feature in ["lamp","eclipse"]: crystal(b,6,flare)
-	oval(Vector2.ZERO,w,h,deep)
-	oval(Vector2(0,-2),w-1,h-1,base)
-	oval(Vector2(3,h*.48),w*.73,h*.35,light)
+			var fringe=Vector2((j-4)*w*.17,h*.65-abs(j-4)*2)
+			spear(fringe,fringe+Vector2(-7,10+sin(j)*4),4,belly)
+	if id in [11,25,45,55,72,85]:
+		for j in 5:
+			var plume=tail.lerp(Vector2.ZERO,.04*j)
+			barb(plume,plume+Vector2(-15,8-j*4),3,flash)
 	if gait=="armor":
 		for row in 2:
 			for j in 6:
 				var q=Vector2((j-2.5)*w*.3,-h*.87+abs(j-2.5)*3+row*9)
 				oval(q,7,6,shade)
 				oval(q-Vector2(0,2),6,4,light)
-				if feature=="geode" and not row: crystal(q-Vector2(0,7),8,flare)
-				if feature=="spike": point_tip(q,q+Vector2(-9,-16),4,ivory)
-	if feature=="shoulder":
-		for j in 3: point_tip(Vector2(w*.5,j*5),Vector2(-17+j*4,25+j*5),6,ivory)
+				if feature=="geode" and not row: crystal(q-Vector2(0,7),8,flash)
+				if feature=="spike": barb(q,q+Vector2(-9,-16),4,HORN)
 	if feature=="ridge":
-		for j in 7: oval(Vector2(-w*.72+j*w*.22,-h+abs(j-3)*2),5,5,light)
-	if not quad and not winged:
-		var arm=8 if feature in ["tiny","horns"] else (32 if feature=="scythe" else 19)
-		var hand=Vector2(w*.52+arm*.68+act*arm*.42,arm*.87-act*arm*.9)
-		limb(Vector2(w*.46,-2),hand,4,shade)
-		for j in (3 if feature=="scythe" else 2):
-			var start=hand+Vector2(2,j*4)
-			if feature=="scythe": draw_arc(start+Vector2(0,19),21,-1.58,-.16,9,ivory,3)
-			else: point_tip(start,start+Vector2(8,-9 if feature=="thumb" else 4),2,ivory)
-		if gait=="raptor":
-			for j in 5: point_tip(hand,hand+Vector2(-28+j*4,6+j*2),4,light)
-	if gait=="frill":
-		var fan=neck-Vector2(skull*.7,6)
-		oval(fan,skull*1.25,skull*1.57,shade)
-		oval(fan,skull,skull*1.33,light)
-		for j in 7:
-			var ray=Vector2.from_angle(2.1+j*.48)
-			var q=fan+ray*skull*1.16
-			if feature in ["crown","thorn"]: point_tip(q,q+ray*(17 if wild else 13),5,ivory)
-			else: draw_circle(q,3,ivory)
-	var jaw=act*10+wind*3+maxf(0.,sway)*2
-	var snout=neck+Vector2(muzzle,2)
-	var chin=neck+Vector2(muzzle-1,skull*.5+jaw)
-	limb(neck+Vector2(0,skull*.48),chin,skull*.32,shade)
+		for j in 7: oval(Vector2(-w*.72+j*w*.22,-h+abs(j-3)*2),4,4,light)
 	if winged:
-		point_tip(neck,snout+Vector2(7,2),skull*.8,ivory)
-		if feature=="keel": point_tip(neck+Vector2(16,3),neck+Vector2(12,21),7,ivory)
+		flight_span(span,-1,stride,act,gait=="bird",feature,base,flash)
 	else:
-		limb(neck,snout,skull*(.43 if feature in ["needle","sail","hook"] else .57),base)
-	if form[0]=="C" or feature=="teeth":
-		for j in 4:
-			var tooth=neck+Vector2(muzzle*(.45+j*.16),skull*.37)
-			point_tip(tooth,tooth+Vector2(-1,5),2,ivory)
-	oval(neck,skull,skull,base)
-	var brow=neck-Vector2(0,skull*.68)
-	match feature:
-		"three","horns":
-			for side in [-1,1]:
-				var q=brow+Vector2(side*8,0)
-				point_tip(q,q+Vector2(23 if feature=="three" else side*9,-19),6,ivory)
-		"boss","dome": oval(brow,skull*.98,skull*.82,ivory)
-		"tube","spear":
-			limb(brow,brow+Vector2(-35,-16),5,light)
-			limb(brow,brow+Vector2(-29,-14),2,shade)
-		"antler","forked":
-			var stem=brow+Vector2(-12,-27)
-			limb(brow,stem,3,light)
-			limb(stem,stem+Vector2(-22,5),2,ivory)
-			limb(stem,stem+Vector2(-5,-17),2,ivory)
-		"twin","fan","crest","comb":
-			for j in (2 if feature=="twin" else 1):
-				oval(brow+Vector2(j*12-3,-5),6 if feature=="twin" else 12,12,shade)
-				oval(brow+Vector2(j*12-3,-6),4 if feature=="twin" else 10,10,light)
-		"brow","mane","quill":
-			point_tip(brow,brow+Vector2(-14,-9),6,light)
-		"halo","loop","ram","eclipse","moon":
-			draw_arc(brow-Vector2(5,9),16,0,TAU,22,flare,5)
-		"shard","thorn","geode":
-			crystal(brow-Vector2(2,7),11,flare)
-		"tusk":
-			draw_arc(snout+Vector2(8,-6),12,-.9,2.4,14,ivory,4)
-	if feature in ["nose","crown","three","thorn"]: point_tip(snout,snout+Vector2(4,-22),5,ivory)
-	if feature in ["beak","hook"] or gait=="duck":
-		point_tip(snout-Vector2(4,1),snout+Vector2(9,6),6,ivory)
-	var eye=neck+Vector2(skull*.3,-skull*.24)
-	draw_circle(eye,7 if feature=="owl" else 5,deep)
-	if fposmod(clock+i*.31,4.)>.13:
-		draw_circle(eye,3.8,flare if wild else ivory)
-		draw_circle(eye+Vector2(1,0),2,INK)
+		field_leg(hip,span+12,stride,1,quad,radius,base,gait,feature)
+		oval(hip,radius*1.39,radius*1.44,base)
+		spear(hip-Vector2(2,radius),hip+Vector2(2,3),3,light)
+		if quad:
+			field_leg(Vector2(w*.53,3),span+12,-stride,1,true,radius*.95,base,gait,feature)
+		else:
+			var arm=8 if feature in ["tiny","horns"] else (32 if feature=="scythe" else 19)
+			var hand=Vector2(w*.52+arm*.68+act*arm*.42,arm*.87-act*arm*.9)
+			var elbow=Vector2(w*.4,arm*.52)
+			shaft(Vector2(w*.54,-3),elbow,4.6,3.8,base)
+			shaft(elbow,hand,3.8,2.3,light)
+			for j in (3 if feature=="scythe" else 2):
+				var start=hand+Vector2(2,j*4)
+				if feature=="scythe":
+					draw_arc(start+Vector2(0,19),21,-1.58,-.16,9,LINE,4.2,true)
+					draw_arc(start+Vector2(0,19),21,-1.58,-.16,9,HORN,2.4,true)
+				else: barb(start,start+Vector2(8,-9 if feature=="thumb" else 4),1.4,HORN)
+			if gait=="raptor":
+				for j in 5: spear(hand,hand+Vector2(-28+j*4,6+j*2),4,light)
+	for l in 7:
+		var dot_pos=Vector2(-w*.32+l*w*.14,-h*.18+sin(l*1.5)*2)
+		draw_circle(dot_pos,1.1+l%2*.5,light)
+		draw_line(dot_pos+Vector2(-1,4),dot_pos+Vector2(-3,6),shade,1,true)
+	if feature=="shoulder":
+		for j in 3: barb(Vector2(w*.5,j*5),Vector2(-17+j*4,25+j*5),5,HORN)
+	skull_study(neck,form[6],form[7],gait,feature,act,base,shade,flash,belly,wild,id)
 	if king:
-		var cap=neck-Vector2(0,skull+12)
+		var cap=neck-Vector2(0,form[6]+16)
 		limb(cap-Vector2(9,0),cap+Vector2(9,0),3,GOLD)
-		for j in [-1,0,1]: point_tip(cap+Vector2(j*7,0),cap+Vector2(j*10,-10),4,GOLD)
+		for j in [-1,0,1]: spear(cap+Vector2(j*7,0),cap+Vector2(j*10,-10),4,GOLD)
 	draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
 
 func valley(stage):
@@ -495,12 +686,12 @@ func shell(center,angle,pulse,heat,charge,stage,fracture,mutation=0):
 # on palette changes, never read pixels back from the GPU.
 var portrait_cache:SubViewport
 var shell_cache:SubViewport
-const TILE=Vector2i(224,160)
+const TILE=Vector2i(384,288)
 const EGG_SIZE=Vector2i(432,504)
 var enamel_key=Vector3i(-1,-1,-1)
 var portrait_key=Vector2i(-1,-1)
 var cache_neon=false
-const PORTRAIT_SCALE=.79
+const PORTRAIT_SCALE=1.36
 
 func cache_surface(dimensions,paint):
 	var viewport=SubViewport.new()
@@ -512,12 +703,12 @@ func cache_surface(dimensions,paint):
 	viewport.add_child(paint)
 	return viewport
 
-func refresh_art(stage,mutation,era,neon):
-	var key=Vector2i(era,int(neon))
+func refresh_art(stage,mutation,era,neon,view_age=-1):
+	var key=Vector2i(era if view_age<0 else view_age,int(neon))
 	if portrait_key!=key:
 		portrait_key=key
 		var paint=portrait_cache.get_child(0)
-		paint.era_tint=era
+		paint.era_tint=key.x
 		paint.cache_neon=neon
 		paint.queue_redraw()
 		portrait_cache.render_target_update_mode=SubViewport.UPDATE_ONCE
@@ -533,7 +724,7 @@ func refresh_art(stage,mutation,era,neon):
 func paint_portraits():
 	clock=.71
 	for id in 20:
-		dino(id,Vector2(TILE*Vector2i(id%5,int(id/5.)))+Vector2(128,112),PORTRAIT_SCALE,1,0.,false,cache_neon)
+		dino(id,Vector2(TILE*Vector2i(id%5,int(id/5.)))+Vector2(213,195),PORTRAIT_SCALE,1,0.,false,cache_neon)
 func thumbnail(id,p,k,king=false):
 	if portrait_cache==null:
 		dino(id,p,k,1,0.,king,portrait_key.y==1)
@@ -541,7 +732,7 @@ func thumbnail(id,p,k,king=false):
 	var unit=k/PORTRAIT_SCALE
 	var origin=Vector2(TILE*Vector2i(id%5,int(id/5.)))
 	var anchor=p+Vector2(0,sin(clock*2.7+id)*1.25)
-	draw_texture_rect_region(portrait_cache.get_texture(),Rect2(anchor-Vector2(128,112)*unit,Vector2(TILE)*unit),Rect2(origin,Vector2(TILE)))
+	draw_texture_rect_region(portrait_cache.get_texture(),Rect2(anchor-Vector2(213,195)*unit,Vector2(TILE)*unit),Rect2(origin,Vector2(TILE)))
 	if king:
 		var q=p+Vector2(26,-23)
 		poly([q+Vector2(-9,6),q+Vector2(-12,-7),q+Vector2(-4,0),q+Vector2(0,-11),q+Vector2(4,0),q+Vector2(12,-7),q+Vector2(9,6)],GOLD)

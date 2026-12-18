@@ -249,7 +249,7 @@ func hunt_draw(c):
 				var picked=pack.has(i)
 				slab(x,y,162,125,Color("256c5f") if picked else (SLATE if active else Color("213036")))
 				oval(Vector2(x+81,y+81),47,7,Color("101c2390"))
-				var zoom=.70*c.Atlas.zoom(c.eras,i)
+				var zoom=.62*c.Atlas.zoom(c.eras,i)
 				if picked: dino(i,Vector2(x+80,y+58),zoom,1,.35*maxf(0.,sin(clock*3+i)),c.alpha[i]>0)
 				else: thumbnail(i,Vector2(x+80,y+58),zoom,c.alpha[i]>0)
 				if not active:
@@ -270,7 +270,7 @@ func hunt_draw(c):
 			box(65,195,maxf(2,590*enemy/(140.+area*85)),17,7,LAVA)
 			oval(Vector2(363,531),181,24,Color("12252c70"))
 			var lunge=1.-smoothstep(0.,.35,maxf(0,incoming))
-			dino(FOES[area],Vector2(368+sin(clock*91)*maxf(0.,hit_fx)*24,435+lunge*35),2.65,-1,lunge,area==4,false,maxf(0.,1.-absf(incoming-.52)*4))
+			dino(FOES[area],Vector2(368+sin(clock*91)*maxf(0.,hit_fx)*24,435+lunge*35),2.3,-1,lunge,area==4,false,maxf(0.,1.-absf(incoming-.52)*4))
 			for i in 3:
 				var p=weak(i)
 				var lit=aim==i
@@ -308,7 +308,7 @@ func hunt_draw(c):
 				label(24+j*348,1164,"17 stamina" if not j else ("40 stamina" if frenzy_hit<=0 else str(ceili(frenzy_hit))+"s"),24,INK if can else WHITE,324)
 			if flash>0: draw_rect(Rect2(0,0,720,1280),Color(1,.2,.1,flash))
 		"result":
-			dino(FOES[area],Vector2(350,425),2.6,-1,0.,true)
+			dino(FOES[area],Vector2(350,425),2.3,-1,0.,true)
 			label(0,656,result,45,GOLD,720)
 			label(0,752,rewards,23,WHITE,720)
 			label(0,1050,"Tap to return to the map",26,MINT,720)

@@ -413,6 +413,25 @@ func test():
 	await process_frame
 	await process_frame
 	assert(counters[0]>=500)
+	g.modal="Era ledger"
+	g.intro=0.
+	var before_era=g.c.eras
+	var before_cash=g.c.dna
+	for era_id in 5:
+		g.touch(Vector2(82+136*era_id,173),0)
+		assert(g.subject().eras%5==era_id)
+		for j in 20:
+			g.touch(Vector2(80+170*(j%4),310+145*floori(j/4.)),0)
+			assert(g.reading and g.detail_id==j and g.modal=="")
+			g.touch(Vector2(636,1152),0)
+			assert(g.detail_id==(j+1)%20)
+			g.touch(Vector2(72,1152),0)
+			assert(g.detail_id==j)
+			g.touch(Vector2(355,1152),0)
+			assert(g.modal=="Era ledger")
+	g.touch(Vector2(64,58),0)
+	assert(g.guide_age==-1 and g.c.eras==before_era and g.c.dna==before_cash)
+	print("GUIDE_PASS")
 	print("ANATOMY_PASS ",shapes.size()," forms ",counters[0]," poses")
 	sheet.queue_free()
 	g.queue_free()

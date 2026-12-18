@@ -109,22 +109,6 @@ func utility_draw():
 		label(50,862+i*155,["Copy save code","Paste save code" if pending=="" else "Confirm replacement"][i],32,INK,620)
 	label(0,1135,hint,24,WHITE,720)
 	label(0,1203,"Keep the code in Notes for your next install.",22,MINT,720)
-func stats_draw():
-	var i=detail_id
-	draw_rect(Rect2(0,0,720,1280),Color("081f2ae8"))
-	slab(36,192,648,905,SLATE,32)
-	socket(Vector2(360,447),153,COPPER)
-	label(36,275,c.NAMES[i],39,GOLD,648)
-	dino(i,Vector2(360,459),1.85,1,.25+.25*sin(clock*4),c.alpha[i]>0,c.relic[2]>0)
-	var anatomy=c.Atlas.form(c.eras,i)
-	label(36,589,c.Atlas.ROLES[anatomy[0]]+"   •   "+("Lost World original" if c.eras%5==4 else c.AGES[c.eras%5]),23,BONE,648)
-	label(36,634,c.attack_description(i),27,WHITE,648)
-	label(36,684,["Juvenile","Adult","Elder","Ancient"][c.stage(i)]+"   •   "+str(c.owned(i))+" owned",28,MINT,648)
-	label(36,748,num(c.strength(i))+" DNA per hit",28,WHITE,648)
-	label(36,809,"Every %.2fs"%[c.interval(i)/c.speed(i)],28,WHITE,648)
-	label(36,885,"Evolves at 10, 25 and 50 copies",23,GOLD,648)
-	label(36,1004,"Tap to return",26,MINT,648)
-
 const Colony=preload("res://colony.gd")
 const E=Vector2(360,380)
 const POS=[Vector2(145,550),Vector2(570,550),Vector2(115,354),Vector2(605,354)]
@@ -259,7 +243,7 @@ func calls_view():
 	label(66,994,"Sound & vibration",27,WHITE)
 	badge(485,938,158,78,JADE if not c.muted else SLATE)
 	label(485,988,"Off" if c.muted else "On",28,WHITE,158)
-	label(48,1070,"Lifetime DNA   "+num(c.lifetime)+"     /     v0.9.0",22,BONE,624)
+	label(48,1070,"Lifetime DNA   "+num(c.lifetime)+"     /     v0.9.1",22,BONE,624)
 	badge(54,1110,612,94,HONEY)
 	label(54,1170,"Back to nest",32,OBSIDIAN,612)
 func strike_fx():
@@ -402,6 +386,13 @@ func _notification(what):
 		hold_id=-1
 		scroll_id=-1
 		press=-1
+	if what==NOTIFICATION_WM_GO_BACK_REQUEST and detail_id>=0:
+		close_study()
+		return
+	if what==NOTIFICATION_WM_GO_BACK_REQUEST and modal=="Era ledger":
+		modal=""
+		guide_age=-1
+		return
 	if what==NOTIFICATION_WM_GO_BACK_REQUEST and (utility or detail_id>=0 or hunt!=""):
 		utility=false
 		pending=""
@@ -428,7 +419,11 @@ func _notification(what):
 		enamel_key=Vector3i(-1,-1,-1)
 		c.away(Time.get_unix_time_from_system()-sleep_time)
 		sleep_time=0.
-		if c.earned>0: modal="Welcome back!"
+		if c.earned>0:
+			reading=false
+			guide_age=-1
+			detail_id=-1
+			modal="Welcome back!"
 		c.save_game()
 func num(v):
 	if not is_finite(v): return "∞"
@@ -552,15 +547,8 @@ func touch(p,id):
 	if falling>0: return
 	if modal!="":
 		if modal=="Era ledger":
-			modal=""
-			if p.y>=1030 and p.y<1150:
-				if c.ready_to_ascend(): modal="The Asteroid"
-				else:
-					tab=0
-					for j in 20:
-						if not c.active(j):
-							roster=floori(j/5.)
-							break
+			guide_input(p)
+			feedback()
 			return
 		if modal=="The Asteroid" and p.y>=670 and p.y<775 and p.x>360:
 			falling=1.5
@@ -572,7 +560,10 @@ func touch(p,id):
 		feedback()
 		return
 	if detail_id>=0:
-		detail_id=-1
+		if p.y>=1100 and p.y<1220 and (p.x<150 or p.x>=570):
+			detail_id=(detail_id+(19 if p.x<150 else 1))%20
+		else: close_study()
+		feedback()
 		return
 	if utility:
 		utilities(p)
@@ -728,7 +719,7 @@ func spawn_event():
 	event=(event+1)%5
 	wait=24.-8*c.relic[1]
 func refresh_palette():
-	refresh_art(int(c.total>=2500)+int(c.total>=30000),c.mutation,c.eras,c.relic[2]>0)
+	refresh_art(int(c.total>=2500)+int(c.total>=30000),c.mutation,c.eras,c.relic[2]>0,guide_age if looking_ahead() else -1)
 
 func _process(dt):
 	refresh_palette()
@@ -917,7 +908,8 @@ func tree_view():
 			box(p.x-21,p.y-6,42,29,6,WHITE)
 			draw_circle(p+Vector2(0,6),4,INK)
 		else:
-			dino([0,3,2,1,4,0,3,1,2,10,7,11,13,6,12,9,14,8,11,5,12,10,2,7,3,4,0,8,6,14,2,1,13,5,9,10][i],p,.56,1,0.,i%9>=6,done>0)
+			var animal=[0,3,2,1,4,0,3,1,2,10,7,11,13,6,12,9,14,8,11,5,12,10,2,7,3,4,0,8,6,14,2,1,13,5,9,10][i]
+			thumbnail(animal,p+Vector2(5,6),.48*c.Atlas.zoom(c.eras,animal),i%9>=6)
 		if done:
 			draw_circle(p+Vector2(43,37),17,MINT)
 			draw_polyline(PackedVector2Array([p+Vector2(35,37),p+Vector2(41,43),p+Vector2(51,31)]),INK,4,true)
@@ -945,26 +937,25 @@ func tree_view():
 	box(53,1134,614,94,29,colors[j] if not locked else Color("779497"))
 	label(53,1192,action,29,INK,614)
 func drawer():
-	draw_rect(Rect2(0,702,720,578),Color("101c20"))
+	draw_rect(Rect2(0,702,720,578),FOREST)
+	paper_area(Rect2(0,704,720,576))
+	draw_line(Vector2(0,703),Vector2(720,703),BRASS,3)
 	for j in 4:
 		var x=j*180
 		var active=tab==j
-		var tone=HONEY if active else (Color("9b452d") if j==2 else SLATE)
-		badge(x+5,710,170,72,tone)
-		label(x+13,754,["Dinos","Upgrades","Hunt","Skills"][j],25,OBSIDIAN if active else WHITE,154)
-		if j==2:
-			for m in 3:
-				var a=Vector2(x+27+m*6,732+sin(clock*3+m)*2)
-				poly([a,a+Vector2(9,28),a+Vector2(5,1)],GOLD)
-	slab(9,792,702,49,Color("4a3428"),9)
+		if active: box(x+6,715,168,61,10,PAPER)
+		if j>0 and not active: draw_line(Vector2(x,729),Vector2(x,758),BRASS,1)
+		engraved(x+10,755,["Dinos","Upgrades","Hunt","Skills"][j],27,TYPE if active else WHITE,160)
 	if tab==0:
 		for j in 5:
-			if roster==j: slab(12+j*114,795,110,40,Color("956234"),7)
-			label(12+j*114,823,["Nest","Giants","Ancients","Apex","Era ›"][j],20,GOLD if roster==j else BONE,110)
+			var x=10+j*114
+			if roster==j: draw_line(Vector2(x+9,836),Vector2(x+100,836),BRASS,4)
+			if j==4: box(x,789,108,49,9,RUST)
+			label(x,821,["Nest","Giants","Ancients","Apex","Guide"][j],20,BRASS if roster==j else WHITE,108)
 	else:
 		label(28,824,"Hold for 3s to keep upgrading",21,BONE)
-	badge(581,795,120,40,JADE)
-	label(589,823,["×1","×10","×100","MAX"][bulk],22,WHITE,104)
+	box(581,789,120,49,9,BRASS)
+	label(589,821,["×1","×10","×100","MAX"][bulk],22,TYPE,104)
 	for row in 5:
 		var i=row+roster*5 if tab==0 else row
 		var y=850+row*84
@@ -1004,7 +995,7 @@ func drawer():
 		label(510,y+46+(3 if held_now else 0),price,23,OBSIDIAN if ok else Color("d8e1d6"),171)
 		if held_now: box(502,y+69,maxf(2,186*minf(1,hold_seconds/3.)),5,2,MINT)
 func _draw():
-	era_tint=c.eras
+	era_tint=guide_age if looking_ahead() else c.eras
 	if modal=="Era ledger":
 		era_page()
 		return
@@ -1046,7 +1037,12 @@ func _draw():
 		var p=pos(i)+offset
 		var facing=1 if slot%2==0 else -1
 		if c.Atlas.swings(c.eras,i): facing*=-1
-		if i!=2:
+		var k=(.9 if slot>=2 else 1.08)*(1.09 if c.alpha[i] else 1.)*(1.+c.stage(i)*.055)
+		var anatomy=c.Atlas.form(c.eras,i)
+		k=minf(k,(POS[slot].x if slot%2==0 else 720-POS[slot].x)/((anatomy[8]+14)*c.Atlas.scale_for(c.eras,i)))
+		if not c.Atlas.flies(c.eras,i):
+			var height=(anatomy[9]+(12 if anatomy[1] in ["armor","giant","frill","plates"] else 15)+12)*k*c.Atlas.scale_for(c.eras,i)
+			p.y+=(31-height)*(1.-anim[i])
 			if slot>=2:
 				var edge=Vector2(0 if slot==2 else 720,385)
 				var d=1 if slot==2 else -1
@@ -1054,8 +1050,7 @@ func _draw():
 				limb(edge,edge+Vector2(196*d,0),7,Color("79ad53") if stage==0 else Color("c58453"))
 			oval(POS[slot]+Vector2(0,31),55,8,Color("12333755"))
 		if c.mood[i]>0: star(p+Vector2(-45,-35),11,GOLD)
-		var k=(.9 if slot>=2 else 1.08)*(1.09 if c.alpha[i] else 1.)
-		dino(i,p,k*(1.+c.stage(i)*.055),facing,anim[i],c.alpha[i]>0,c.relic[2]>0 or c.legend,windup(i))
+		dino(i,p,k,facing,anim[i],c.alpha[i]>0,c.relic[2]>0 or c.legend,windup(i))
 		if i==4 and anim[i]>0: draw_arc(p+Vector2(facing*42,-19),44-anim[i]*25,2.4,4.,20,WHITE,4)
 	if hungry>=0:
 		var p=pos(hungry)-Vector2(0,75)
@@ -1199,11 +1194,19 @@ func shop_row(i,y):
 	var delta=(c.strength(i,amount)-c.strength(i))*c.speed(i)/c.interval(i)
 	var held_row=hold_id>=0 and hold_item==i and hold_tab==0
 	var merge_ready=c.count[i]>=10
-	slab(10,y,700,78,Color("e9cf93") if i%2==0 else Color("dfbd80"),9)
-	socket(Vector2(60,y+39),33,Color("604638"))
-	thumbnail(i,Vector2(62,y+44),.56*c.Atlas.zoom(c.eras,i),c.alpha[i]>0)
-	label(102,y+29,c.NAMES[i],22,OBSIDIAN,232)
-	label(102,y+58,c.Atlas.ROLES[c.Atlas.form(c.eras,i)[0]]+"  +"+num(delta)+"/s",17,Color("15534a"),232)
+	box(11,y,698,79,8,PAPER if i%2==0 else Color("ead3a3"))
+	paper_area(Rect2(14,y+3,691,72))
+	var scale_factor=.56*c.Atlas.zoom(c.eras,i)
+	var form=c.Atlas.form(c.eras,i)
+	var body_scale=c.Atlas.scale_for(c.eras,i)
+	var top_space=maxf(form[5]+form[6]+10,form[3]+(47 if form[10] in ["sail","fin","eclipse"] else 18))
+	if form[0]!="F": scale_factor=minf(scale_factor,60./((top_space+form[9]+26)*body_scale))
+	scale_factor=minf(scale_factor,116./((form[8]+form[4]+form[7]+20)*body_scale))
+	oval(Vector2(73,y+65),37,4,Color("82462438"))
+	thumbnail(i,plate_origin(i,73,y+64,scale_factor),scale_factor,c.alpha[i]>0)
+	engraved(131,y+32,c.NAMES[i],23,TYPE,205)
+	label(126,y+60,c.Atlas.ROLES[c.Atlas.form(c.eras,i)[0]]+"  +"+num(delta)+"/s",17,FOREST,215)
+	draw_line(Vector2(344,y+15),Vector2(344,y+65),RULE,1)
 	if merge_ready:
 		badge(342,y+10,139,57,JADE)
 		label(346,y+46,"Merge 10",21,WHITE,131)
@@ -1211,36 +1214,206 @@ func shop_row(i,y):
 		label(338,y+31,"×"+str(c.count[i])+("   α"+str(c.alpha[i]) if c.alpha[i] else ""),20,INK,146)
 		label(338,y+56,str(25-c.owned(i)%25)+" to ×2",16,INK,146)
 	var top=y+5+(3 if held_row else 0)
-	badge(491,top,209,67,HONEY if qty else SLATE)
-	label(497,top+26,"Buy ×"+str(qty) if qty else "Need "+num(ceilf(c.price(i)-c.dna)),18,INK if qty else BONE,197)
-	label(497,top+52,num(cost if qty else c.price(i))+" DNA",21,OBSIDIAN if qty else WHITE,197)
+	box(491,top,209,67,9,RUST if qty else Color("4a493d"))
+	label(497,top+26,"Buy ×"+str(qty) if qty else "Need "+num(ceilf(c.price(i)-c.dna)),18,WHITE if qty else BONE,197)
+	label(497,top+52,num(cost if qty else c.price(i))+" DNA",21,WHITE,197)
 	if held_row: box(501,y+70,maxf(2,186*minf(1,hold_seconds/3.)),5,2,JADE)
 
+const PAPER=Color("f4e3ba")
+const TYPE=Color("392c24")
+const RUST=Color("a74325")
+const FOREST=Color("173f39")
+const BRASS=Color("dfb667")
+const RULE=Color("b89a65")
+const SEALS=["ad4b2e","356347","965327","395f76","64426b"]
+var book_font=SystemFont.new()
+var fibers:ImageTexture
+var reading=false
+var guide_age=-1
+var sample=preload("res://colony.gd").new()
+func looking_ahead():
+	return guide_age>=0 and guide_age!=c.eras%5
+func subject():
+	if not looking_ahead(): return c
+	sample.eras=guide_age
+	return sample
+func close_study():
+	detail_id=-1
+	if reading:
+		modal="Era ledger"
+	reading=false
+func guide_input(p):
+	if p.y<140:
+		guide_age=-1
+		modal=""
+	elif p.y<218:
+		guide_age=clampi(int((p.x-20)/136),0,4)
+	elif p.y>=259 and p.y<984 and p.x>=23 and p.x<703:
+		detail_id=int((p.y-259)/145)*4+int((p.x-23)/170)
+		reading=true
+		modal=""
+		print("GUIDE_STUDY_",detail_id)
+	elif p.y>=1120 and p.y<1230:
+		if looking_ahead():
+			guide_age=-1
+			return
+		guide_age=-1
+		modal=""
+		if c.ready_to_ascend(): modal="The Asteroid"
+		else:
+			tab=0
+			for j in 20:
+				if not c.active(j):
+					roster=floori(j/5.)
+					break
+
+func stock():
+	if fibers==null:
+		book_font.font_names=PackedStringArray(["Georgia","Noto Serif","Times New Roman","serif"])
+		book_font.font_weight=700
+		var stock_image=Image.create(128,128,false,Image.FORMAT_RGBA8)
+		var noise=RandomNumberGenerator.new()
+		noise.seed=7193
+		for row in 128:
+			for col in 128:
+				stock_image.set_pixel(col,row,Color(.32,.14,.04,noise.randf()*.065))
+		for j in 290:
+			var q=Vector2i(noise.randi_range(0,125),noise.randi_range(0,127))
+			for off in 3: stock_image.set_pixelv(q+Vector2i(off,0),Color(.29,.12,.02,noise.randf()*.125))
+		fibers=ImageTexture.create_from_image(stock_image)
+	return fibers
+func paper_area(rect):
+	draw_texture_rect(stock(),rect,true)
+func engraved(x,y,caption,n,tone,width):
+	var face=font
+	font=book_font
+	label(x,y,caption,n,tone,width)
+	font=face
+func folio_top(title,folio):
+	draw_rect(Rect2(0,0,720,1280),PAPER)
+	draw_rect(Rect2(0,0,720,141),FOREST)
+	draw_line(Vector2(0,8),Vector2(720,8),BRASS,2)
+	draw_line(Vector2(0,134),Vector2(720,134),BRASS,2)
+	paper_area(Rect2(0,0,720,1280))
+	draw_polyline(PackedVector2Array([Vector2(52,54),Vector2(33,73),Vector2(52,92)]),PAPER,5,true)
+	label(62,80,"Back",21,PAPER,62)
+	label(145,47,"A M B E R    /    F I E L D   G U I D E",15,BRASS,430)
+	engraved(129,109,title,54,WHITE,462)
+	draw_circle(Vector2(650,73),36,BRASS,false,2,true)
+	draw_circle(Vector2(650,73),30,BRASS,false,1,true)
+	engraved(614,83,folio,29,BRASS,72)
+func seal(pt,role,tone):
+	if role=="H":
+		poly([pt+Vector2(-6,4),pt+Vector2(-4,-4),pt+Vector2(8,-9),pt+Vector2(6,1),pt+Vector2(1,5)],tone)
+		draw_line(pt+Vector2(-7,8),pt+Vector2(4,-4),tone,2,true)
+	elif role=="F":
+		for j in 3: spear(pt+Vector2(3,j*4-2),pt+Vector2(-9+j*2,-8+j*4),2.6,tone)
+	elif role=="C":
+		for j in 3: spear(pt+Vector2(-3+j*5,-6),pt+Vector2(-8+j*5,8),1.9,tone)
+	else:
+		draw_circle(pt,5,tone,false,2,true)
+		draw_line(pt+Vector2(-6,6),pt+Vector2(6,-6),tone,2,true)
+func field_button(x,y,w,h,caption,tone):
+	box(x,y+5,w,h,13,Color("42291e"))
+	box(x,y,w,h,13,tone)
+	draw_rect(Rect2(x+7,y+7,w-14,h-14),Color("ffecb67d"),false,1)
+	label(x+13,y+h*.5+9,caption,27,WHITE,w-26)
+func plate_origin(i,x,y,s):
+	var book=subject()
+	var anatomy=book.Atlas.form(book.eras,i)
+	var factor=book.Atlas.scale_for(book.eras,i)*s
+	var drop=(anatomy[9]+26)*factor
+	if anatomy[0]=="F": drop=24
+	var shift=(anatomy[8]-anatomy[4]-anatomy[7]-book.Atlas.STUDIES[book.eras%5*20+i][2]*.74-anatomy[6]*.45)*.5*factor
+	return Vector2(x+shift,y-drop)
 func era_page():
-	draw_rect(Rect2(0,0,720,1280),OBSIDIAN)
-	var age=c.eras%5
-	label(28,78,"‹   Nest",25,MINT,120)
-	label(170,80,"Cycle "+str(1+c.cycle())+"   /   "+c.AGES[age],36,GOLD,510)
+	var book=subject()
+	var age=book.eras%5
+	var ink=Color(SEALS[age])
+	folio_top(book.AGES[age],["I","II","III","IV","V"][age])
 	for j in 5:
-		var x=12+j*140
-		slab(x,129,134,88,HONEY if age==j else (JADE if j<age else SLATE),9)
-		label(x+3,164,c.AGES[j],19,INK if age==j else WHITE,128)
-		label(x+3,195,num(c.Atlas.TARGETS[j]),19,INK if age==j else BONE,128)
-	label(20,274,c.ERA_PERKS[age]+"   •   "+str(c.collected())+" of 20 recruited",25,WHITE,680)
+		var x=20+j*136
+		if j==age:
+			box(x+2,155,132,48,8,ink)
+		else:
+			draw_line(Vector2(x+8,200),Vector2(x+128,200),RULE,2)
+		label(x+4,186,book.AGES[j],19,WHITE if j==age else TYPE,128)
+	label(25,240,"PREVIEW    /    20 SPECIES" if looking_ahead() else "CYCLE "+str(c.cycle()+1)+"     /     "+str(book.collected())+" OF 20",18,TYPE)
+	label(335,240,book.ERA_PERKS[age],20,ink,355)
 	for j in 20:
-		var x=23+j%5*136
-		var y=309+floori(j/5.)*127
-		slab(x,y,128,119,JADE if c.active(j) else SLATE,9)
-		thumbnail(j,Vector2(x+65,y+56),.52,c.alpha[j]>0)
-		if not c.active(j): draw_rect(Rect2(x+6,y+8,116,76),Color("0b182590"))
-		label(x+3,y+104,c.NAMES[j],17,GOLD if c.active(j) else WHITE,122)
-	label(25,867,num(c.total)+" / "+num(c.next_goal())+" era DNA",32,GOLD,670)
-	box(56,886,608,13,6,SLATE)
-	box(56,886,maxf(2,608*minf(1.,c.total/c.next_goal())),13,6,MINT)
-	label(20,953,"Keep skills, fossils, digs and permanent boosts",23,WHITE,680)
-	label(20,994,"After Lost World, restart with +10% per cycle and the same goals",20,BONE,680)
-	badge(42,1030,636,120,HONEY)
-	var action="Find missing dino" if c.collected()<20 else "Return to nest"
-	if c.ready_to_ascend(): action="Ascend   •   +"+num(c.reward())+" shards"
-	label(53,1103,action,31,INK,614)
-	label(20,1210,"Prestige +"+num(c.prestige)+"%   •   Cycle bonus +"+str(c.cycle()*10)+"%",23,MINT,680)
+		var x=23+j%4*170
+		var y=259+floori(j/4.)*145
+		var owned=book.active(j) or looking_ahead()
+		var form=book.Atlas.form(book.eras,j)
+		var origin=Vector2(x+84,y+98)
+		var size=.68 if form[1] not in ["giant","wing","bird"] else .56
+		if form[1]=="runner": size=.76
+		if form[10]=="hammer": size=.55
+		if form[1] in ["hunter","grazer","frill"]: size=minf(size,.69/book.Atlas.scale_for(book.eras,j))
+		var reach=form[8]+form[4]+form[7]+maxi(0,book.Atlas.STUDIES[age*20+j][2])+form[6]*.7
+		size=minf(size,139./(reach*book.Atlas.scale_for(age,j)))
+		if form[1]=="giant": size=minf(size,89./((form[5]+form[9]+38)*book.Atlas.scale_for(age,j)))
+		box(x,y+3,163,138,9,Color("b695604f"))
+		box(x,y,163,138,9,Color("fff3cf") if owned else Color("efdcaf"))
+		label(x+8,y+22,"%02d"%(age*20+j+1),14,ink,26)
+		seal(Vector2(x+18,y+42),form[0],ink)
+		oval(origin,46*book.Atlas.scale_for(book.eras,j),5,Color("72462335"))
+		thumbnail(j,plate_origin(j,origin.x,origin.y,size),size,book.alpha[j]>0)
+		draw_line(Vector2(x+13,y+107),Vector2(x+150,y+107),Color("c3a97a"),1)
+		engraved(x+4,y+130,book.NAMES[j],19,TYPE,155)
+		if not owned:
+			draw_rect(Rect2(x+2,y+26,158,78),Color("eeddb434"))
+			draw_circle(Vector2(x+42,y+17),4,RULE,false,1.5)
+	paper_area(Rect2(22,259,676,725))
+	for j in 4:
+		var x=43+j*161
+		var tag=["H","C","F","O"][j]
+		seal(Vector2(x,1011),tag,ink)
+		label(x+15,1018,book.Atlas.ROLES[tag],17,TYPE,129)
+	draw_rect(Rect2(0,1040,720,240),FOREST)
+	draw_line(Vector2(0,1040),Vector2(720,1040),BRASS,3)
+	label(27,1080,num(book.total)+" / "+num(book.next_goal())+" DNA",24,WHITE,398)
+	label(438,1080,"Prestige  +"+num(c.prestige)+"%",21,BRASS,250)
+	box(34,1099,652,9,4,Color("0c2d27"))
+	box(34,1099,maxf(2,652*minf(1.,book.total/book.next_goal())),9,4,BRASS)
+	var action="Find missing dino" if book.collected()<20 else "Return to nest"
+	if looking_ahead(): action="Return to "+c.AGES[c.eras%5]
+	elif book.ready_to_ascend(): action="Ascend   •   +"+num(book.reward())+" shards"
+	field_button(35,1130,650,82,action,RUST)
+	label(22,1258,"Tap a specimen to inspect   •   Cycle bonus +"+str(c.cycle()*10)+"%",19,PAPER,676)
+
+func stats_draw():
+	var book=subject()
+	var i=detail_id
+	var id=book.Atlas.model(book.eras,i)
+	var form=book.Atlas.form(book.eras,i)
+	var age=book.eras%5
+	var ink=Color(SEALS[age])
+	folio_top(book.NAMES[i],"%02d"%(id+1))
+	label(30,200,book.AGES[age].to_upper()+"     /     "+book.Atlas.ROLES[form[0]].to_upper(),24,ink,660)
+	for j in 8:
+		var y=249+56*j
+		draw_line(Vector2(62,y),Vector2(658,y),Color("c6aa7766"),1)
+		draw_line(Vector2(52,y),Vector2(70,y),RULE,2)
+	var z=clampf(2.56/book.Atlas.scale_for(age,i),2.2,3.05)
+	if form[0]=="F": z*=.84
+	if form[1]=="giant": z*=.92
+	z=minf(z,595./((form[8]+form[4]+form[7]+35)*book.Atlas.scale_for(age,i)))
+	var at=plate_origin(i,360,635,z)
+	if form[0]=="F": at.y=488+sin(clock*3)*11
+	oval(Vector2(360,637),198,14,Color("72462333"))
+	var beat=fposmod(clock,3.)
+	dino(i,at,z,1,smoothstep(.35,.61,beat)*(1.-smoothstep(.61,.95,beat)),book.alpha[i]>0,book.relic[2]>0,sin(PI*clampf(beat/.36,0.,1.)))
+	engraved(34,740,book.attack_description(i),39,ink,652)
+	label(40,794,["Juvenile","Adult","Elder","Ancient"][book.stage(i)]+"   /   "+str(book.owned(i))+" owned",24,TYPE,640)
+	draw_line(Vector2(50,832),Vector2(670,832),RULE,2)
+	for j in 2:
+		var x=46+314*j
+		label(x,887,["DNA PER HIT" if book.active(i) else "FIRST HIT DNA","INTERVAL"][j],18,ink,314)
+		engraved(x,945,[num(book.strength(i,0 if book.active(i) else 1)),"%.2f s"%[book.interval(i)/book.speed(i)]][j],38,TYPE,314)
+	draw_line(Vector2(50,985),Vector2(670,985),RULE,2)
+	label(30,1044,"Evolves at 10, 25 and 50 copies",24,TYPE,660)
+	field_button(32,1112,112,92,"‹",FOREST)
+	field_button(156,1112,408,92,"Field guide" if reading else "Back to nest",ink)
+	field_button(576,1112,112,92,"›",FOREST)
+	label(24,1255,"Study "+str(i+1)+" of 20   •   "+book.AGES[age],19,TYPE,672)
