@@ -294,7 +294,7 @@ func unpack_save(code):
 		var values=v if orig is Array else [v]
 		for idx in values.size():
 			var x=values[idx]
-			var ref=orig[idx] if orig is Array else orig
+			var ref=0 if k in ["count","alpha"] else (orig[idx] if orig is Array else orig)
 			if ref is bool:
 				if not x is bool: return false
 			else:
