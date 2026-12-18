@@ -57,15 +57,21 @@ func limb(a,b,r,c):
 	draw_circle(a,r,c)
 	draw_circle(b,r,c)
 var era_tint=0
+const Bestiary=preload("res://atlas.gd")
 func evolved(i):
 	var dye=Color(["94df38","ff9255","44e6ec","c6a6ff","ff689b","00cea1","cbdf5c","66aaff","ffbb34","e85737","ff576e","f6db86","4fde78","9593fa","ed8af2","ffba55","7297ff","c5df5a","57e4b7","dd609f","ffbc69","52fcb7","ae8aff","f282aa","5acafa"][i])
 	return Color.from_hsv(fposmod(dye.h+maxi(0,era_tint-1)*.067,1.),dye.s,dye.v)
 func dino(i,p,k,dir,act=0.,king=false,neon=false,wind=0.):
+	var slot_id=i
+	var variant=Bestiary.style(era_tint,i)
+	i=Bestiary.model(era_tint,i)
 	var species=i
+	act=clampf(act,0.,1.)
 	if i>=10: i=[9,0,5,4,3,5,1,7,4,9,0,6,7,5,9][i-10]
 	var base=Color(["70c963","db7948","41bcdc","a081d1","f16b52","50b4ae","85ad5d","76acd2","df8651","b85849","cc643a","bf9a5c","69a769","649bb9","c276a5","ed9a36","596eb2","94bf52","239f8e","a84376","df994f","48a581","908bd1","c34a69","428eaf"][species]) if not neon else evolved(species)
 	if neon: base=base.lightened(.08)
 	elif era_tint>0: base=evolved(species)
+	base=Color.from_hsv(fposmod(base.h+.035*slot_id+.096*(era_tint%5),1.),base.s,base.v)
 	var shade=base.darkened(.42)
 	var light=base.lightened(.32)
 	var belly=Color("ffe3a1")
@@ -75,8 +81,9 @@ func dino(i,p,k,dir,act=0.,king=false,neon=false,wind=0.):
 	var breath=sin(clock*2.7+species)*.025
 	var heavy=i in [1,3,6,7]
 	var flying=i==2
+	var build=1.+.035*((slot_id+era_tint%5)%5-2)
 	var tilt=[-.34,.06,.22,-.13,-.39,-.56,.18,-.12,.24,.31][i]*act+wind*.18
-	draw_set_transform(p+Vector2(0,wind*8+step*1.6),dir*tilt,Vector2(k*dir*(1.-breath*.4),k*(1.+breath-wind*.14+act*.055)))
+	draw_set_transform(p+Vector2(0,wind*8+step*1.6),dir*tilt,Vector2(k*dir*build*(1.-breath*.4),k/build*(1.+breath-wind*.14+act*.055)))
 	var tail=Vector2(-79,-10+step*5+sin(clock*3+species)*7)
 	if i==6: tail+=Vector2(-act*9,wind*19-act*35)
 	if species in [0,5,12,15]: tail+=Vector2(-12,-12+wind*19)
@@ -304,6 +311,21 @@ func dino(i,p,k,dir,act=0.,king=false,neon=false,wind=0.):
 			for j in 6:
 				var v=Vector2.from_angle(2.6+j*.42)
 				poly([head+v*24-v.orthogonal()*6,head+v*57,head+v*24+v.orthogonal()*6],belly)
+	for mark in 5:
+		var spot_at=Vector2(-24+mark*9,-10+abs(mark-2)*2)
+		match variant:
+			0: limb(spot_at,spot_at+Vector2(5,9),2,shade)
+			1: oval(spot_at,3,4,belly)
+			2: oval(spot_at,6,5,shade)
+			3: limb(spot_at,spot_at+Vector2(-6,-9-abs(mark-2)*2+step*2),2,light)
+			4: draw_arc(spot_at,3,0,TAU,7,belly,1.6)
+	if era_tint%5==3:
+		for tuft in 6:
+			var root_pos=Vector2(-18+tuft*6,7)
+			limb(root_pos,root_pos+Vector2(-3,6+sin(t+tuft)*2),3,light)
+	if flying:
+		var crest_tip=head+Vector2(-12-6*(era_tint%5),-15-4*(era_tint%5))
+		limb(head-Vector2(5,4),crest_tip,4,light)
 	if neon:
 		for m in 3: star(Vector2(-21+m*11,-5),4,GOLD)
 	var eye=head+Vector2(6,-4)
@@ -595,7 +617,7 @@ func refresh_art(stage,mutation,era,neon):
 
 func paint_portraits():
 	clock=.71
-	for id in 25:
+	for id in 20:
 		dino(id,Vector2(TILE*Vector2i(id%5,int(id/5.)))+Vector2(128,112),PORTRAIT_SCALE,1,0.,false,cache_neon)
 func thumbnail(id,p,k,king=false):
 	if portrait_cache==null:

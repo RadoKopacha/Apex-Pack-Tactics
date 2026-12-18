@@ -74,6 +74,9 @@ func test():
 	g.spawn_event()
 	assert(g.bloom>0)
 	g.tab=1
+	c.gain(c.next_goal())
+	for d in 20:
+		if not c.active(d): assert(c.buy(d))
 	g.touch(Vector2(520,1200),0)
 	assert(g.modal=="The Asteroid")
 	g.touch(Vector2(530,715),0)
@@ -84,18 +87,22 @@ func test():
 	g.touch(Vector2(70,50),0)
 	assert(c.relic[0]==1)
 	var b=g.Colony.new()
-	b.gain(49999)
-	assert(b.reward()==0 and b.next_goal()==50000)
+	b.gain(b.next_goal()-1)
+	b.count.fill(1)
+	assert(b.reward()==0)
+	b.count[19]=0
 	b.gain(1)
-	assert(b.reward()==1)
+	assert(b.reward()==0)
+	b.count[19]=1
+	assert(b.reward()==10)
 	b.reset()
-	assert(b.reward()==0 and b.next_goal()==400000 and b.tap()==1.01)
-	b.gain(350000)
-	assert(b.reward()==1 and b.next_goal()==1350000)
+	assert(b.reward()==0 and b.next_goal()==18e12 and is_equal_approx(b.tap(),1.1))
+	b.gain(b.next_goal())
+	b.count.fill(1)
 	b.reset()
-	assert(b.prestige==2 and b.shards==2 and b.reward()==0)
+	assert(b.prestige==20 and b.shards==20 and b.reward()==0)
 	b.skills.fill(1)
-	assert(b.rank(0) and b.shards==1 and is_equal_approx(b.tap(),1.122*1.75*6*1.35))
+	assert(b.rank(0) and b.shards==19 and is_equal_approx(b.tap(),1.32*1.75*6*1.35))
 	b.gain(10000000)
 	for i in 25: assert(b.buy(0))
 	assert(b.milestone(0)==2 and b.price(0)==ceilf(39*pow(1.15,25)))
@@ -104,13 +111,26 @@ func test():
 	b.save_game()
 	var back=g.Colony.new()
 	back.restore()
-	assert(back.prestige==2 and back.mastery[0]==1 and back.shards==1)
-	for lv in [1,2,3,10,100,1000,10000]:
-		var econ=g.Colony.new()
-		econ.gain(econ.threshold(lv)-8)
-		assert(econ.reward()==lv-1)
-		econ.gain(8)
-		assert(econ.reward()==lv)
+	assert(back.prestige==20 and back.mastery[0]==1 and back.shards==19)
+	var world=g.Colony.new()
+	var seen={}
+	for age in 5:
+		assert(world.NAMES.size()==20)
+		world.gain(world.next_goal())
+		for j in 20:
+			var title=world.NAMES[j]
+			assert(not seen.has(title))
+			seen[title]=true
+			assert(world.buy(j) and world.strength(j)>0)
+			assert(world.Atlas.model(age,j)<25)
+		assert(world.reward()==10)
+		world.reset()
+	assert(seen.size()==100 and world.cycle()==1 and world.next_goal()==6e12)
+	assert(world.total==0 and world.collected()==0 and world.reward()==0 and world.tap()>1.)
+	world.count.fill(1)
+	world.gain(world.next_goal()*8)
+	assert(world.reward()==20)
+	print("ERA_PASS")
 	assert(g.num(1e80).contains("e"))
 	print("PRESTIGE_PASS")
 	g.c=g.Colony.new()
@@ -198,7 +218,8 @@ func test():
 	post.dig(0,2)
 	assert(post.bones[0]==5 and post.discover()!="")
 	for i in 5:
-		post.gain(1e14)
+		post.gain(post.next_goal())
+		post.count.fill(1)
 		post.reset()
 	assert(post.eras==5 and post.fuse(post.grades.find(post.grades.max())))
 	post.gain(39)
@@ -337,17 +358,20 @@ func test():
 	old_data.count=site.count.slice(0,20)
 	old_data.alpha=site.alpha.slice(0,20)
 	old_data.count[19]=3
+	old_data.count.append_array([1,2,3,4,5])
+	old_data.alpha.append_array([0,1,0,0,0])
 	var old_raw=JSON.stringify(old_data)
 	assert(site.unpack_save("NEST6."+old_raw.sha256_text().left(16)+"."+Marshalls.utf8_to_base64(old_raw)))
-	assert(site.count.size()==25 and site.count[19]==3 and site.alpha.size()==25)
+	assert(site.count.size()==20 and site.count[19]==3 and site.alpha[4]==1 and site.count[9]==5)
 	site.dna=1e10
-	for d in range(20,25):
+	for d in range(10,15):
 		assert(site.buy(d) and site.strength(d)>0)
 	var first_time=site.dig_time()
 	site.excavate(200,2)
 	var resumed=g.Colony.new()
 	assert(resumed.unpack_save(site.pack_save()))
-	resumed.lifetime=50000.
+	resumed.gain(resumed.next_goal())
+	resumed.count.fill(1)
 	resumed.reset()
 	assert(resumed.eras==1 and resumed.dig_end==200+first_time)
 	assert(resumed.excavate(199+first_time,0)=="")

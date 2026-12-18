@@ -32,7 +32,7 @@ func camp_touch(c,p):
 	if page==0 and p.y>=1050: c.music=not c.music
 	if page==1:
 		if i<3:
-			if c.depart(i,now()): report="Sent "+c.NAMES[c.lead]+" to explore"
+			if c.depart(i,now()): report="Sent "+c.Atlas.LIST[c.trek_age][c.lead]+" to explore"
 			elif c.trip>=0: report="Expedition already underway"
 			elif c.day==int(now()/86400.): report="Next trek at midnight UTC"
 			else: report="Recruit a helper first"
@@ -123,7 +123,7 @@ func camp(c):
 			var line="Choose one trek per UTC day"
 			if c.trip>=0:
 				var left=maxi(0,c.due-now())
-				line=c.NAMES[c.lead]+"   "+str(ceili(left/60.))+" min left" if left else "Collect rewards"
+				line=c.Atlas.LIST[c.trek_age][c.lead]+"   "+str(ceili(left/60.))+" min left" if left else "Collect rewards"
 			elif c.day==int(now()/86400.): line="Next trek at midnight UTC"
 			box(35,820,650,124,30,GOLD)
 			label(35,898,line,27,INK,650)

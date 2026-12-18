@@ -116,10 +116,10 @@ func stats_draw():
 	socket(Vector2(360,447),153,COPPER)
 	label(36,275,c.NAMES[i],39,GOLD,648)
 	dino(i,Vector2(360,459),1.85,1,.25+.25*sin(clock*4),c.alpha[i]>0,c.relic[2]>0)
-	label(36,634,c.TRAITS[i],27,WHITE,648)
+	label(36,634,c.trait(i),27,WHITE,648)
 	label(36,684,["Juvenile","Adult","Elder","Ancient"][c.stage(i)]+"   •   "+str(c.owned(i))+" owned",28,MINT,648)
 	label(36,748,num(c.strength(i))+" DNA per hit",28,WHITE,648)
-	label(36,809,"Every %.2fs"%[c.DELAY[i]/c.speed(i)],28,WHITE,648)
+	label(36,809,"Every %.2fs"%[c.interval(i)/c.speed(i)],28,WHITE,648)
 	label(36,885,"Evolves at 10, 25 and 50 copies",23,GOLD,648)
 	label(36,1004,"Tap to return",26,MINT,648)
 
@@ -257,7 +257,7 @@ func calls_view():
 	label(66,994,"Sound & vibration",27,WHITE)
 	badge(485,938,158,78,JADE if not c.muted else SLATE)
 	label(485,988,"Off" if c.muted else "On",28,WHITE,158)
-	label(48,1070,"Lifetime DNA   "+num(c.lifetime)+"     /     v0.7.0",22,BONE,624)
+	label(48,1070,"Lifetime DNA   "+num(c.lifetime)+"     /     v0.8.0",22,BONE,624)
 	badge(54,1110,612,94,HONEY)
 	label(54,1170,"Back to nest",32,OBSIDIAN,612)
 func strike_fx():
@@ -371,7 +371,7 @@ const Painter=preload("res://art.gd")
 func _ready():
 	var atlas=Painter.new()
 	atlas.draw.connect(atlas.paint_portraits)
-	portrait_cache=cache_surface(TILE*Vector2i(5,5),atlas)
+	portrait_cache=cache_surface(TILE*Vector2i(5,4),atlas)
 	var enamel=Painter.new()
 	enamel.draw.connect(enamel.paint_enamel)
 	shell_cache=cache_surface(EGG_SIZE,enamel)
@@ -549,6 +549,17 @@ func touch(p,id):
 	if id==scroll_id: scroll_id=-1
 	if falling>0: return
 	if modal!="":
+		if modal=="Era ledger":
+			modal=""
+			if p.y>=1030 and p.y<1150:
+				if c.ready_to_ascend(): modal="The Asteroid"
+				else:
+					tab=0
+					for j in 20:
+						if not c.active(j):
+							roster=floori(j/5.)
+							break
+			return
 		if modal=="The Asteroid" and p.y>=670 and p.y<775 and p.x>360:
 			falling=1.5
 			feedback(2)
@@ -622,7 +633,11 @@ func touch(p,id):
 				feedback()
 				return
 			if tab==1: return
-			roster=clampi(int(p.x/115.4),0,4)
+			if p.x>=462:
+				modal="Era ledger"
+				print("ERA_LEDGER")
+				return
+			roster=clampi(int(p.x/115.4),0,3)
 			feedback()
 			rotate_crew(true)
 			print("NEST_ROSTER_",roster)
@@ -643,7 +658,7 @@ func touch(p,id):
 				hint=""
 			else:
 				if c.reward()>0: modal="The Asteroid"
-				else: tell(num(c.next_goal()-c.lifetime)+" DNA to next prestige")
+				else: modal="Era ledger"
 		return
 	if impact>0 and p.distance_to(rock())<94:
 		hit_rock()
@@ -761,6 +776,9 @@ func _process(dt):
 		falling-=dt
 		if falling<=0:
 			c.reset()
+			roster=0
+			quotes.clear()
+			bulk=0
 			crew.clear()
 			motion.clear()
 			anim.fill(0.)
@@ -820,7 +838,7 @@ func _process(dt):
 		c.mood[i]-=dt
 		
 		if not c.active(i): continue
-		c.phase[i]+=dt*c.speed(i)/c.DELAY[i]
+		c.phase[i]+=dt*c.speed(i)/c.interval(i)
 		while c.phase[i]>=1.:
 			c.phase[i]-=1.
 			strike(i)
@@ -940,7 +958,7 @@ func drawer():
 	if tab==0:
 		for j in 5:
 			if roster==j: slab(12+j*114,795,110,40,Color("956234"),7)
-			label(12+j*114,823,["Nest","Giants","Ancients","Apex","Wilds"][j],20,GOLD if roster==j else BONE,110)
+			label(12+j*114,823,["Nest","Giants","Ancients","Apex","Era ›"][j],20,GOLD if roster==j else BONE,110)
 	else:
 		label(28,824,"Hold for 3s to keep upgrading",21,BONE)
 	badge(581,795,120,40,JADE)
@@ -972,7 +990,7 @@ func drawer():
 			price="Open"
 		else:
 			title=c.AGES[c.eras%5]+"  ›  "+c.AGES[(c.eras+1)%5]
-			desc=num(c.lifetime)+" / "+num(c.next_goal())+" DNA"
+			desc=str(c.collected())+"/20   •   "+num(c.total)+" / "+num(c.next_goal())+" DNA"
 			box(131,y+68,328,4,2,OBSIDIAN)
 			if c.progress()>.025: box(131,y+68,328*c.progress(),4,2,LAVA)
 			ok=c.reward()>0
@@ -985,6 +1003,9 @@ func drawer():
 		if held_now: box(502,y+69,maxf(2,186*minf(1,hold_seconds/3.)),5,2,MINT)
 func _draw():
 	era_tint=c.eras
+	if modal=="Era ledger":
+		era_page()
+		return
 	if modal=="":
 		if hunt!="":
 			hunt_draw(c)
@@ -1022,7 +1043,7 @@ func _draw():
 		var i=crew[slot]
 		var p=pos(i)+offset
 		var facing=1 if slot%2==0 else -1
-		if i in [1,6,16,21]: facing*=-1
+		if c.Atlas.model(c.eras,i) in [1,6,16,21]: facing*=-1
 		if i!=2:
 			if slot>=2:
 				var edge=Vector2(0 if slot==2 else 720,385)
@@ -1136,7 +1157,7 @@ func _draw():
 		label(38,547,"Ascend to "+c.AGES[(c.eras+1)%5] if modal=="The Asteroid" else modal,37,GOLD,644)
 		if modal=="The Asteroid":
 			label(38,588,"Reset crew, DNA & genes for "+num(c.reward())+" shards",21,WHITE,644)
-			label(38,618,c.ERA_PERKS[(c.eras+1)%5]+"   •   Dig progress stays",20,BONE,644)
+			label(38,618,"New cycle   •   +10% base production   •   Same goals" if c.eras%5==4 else c.ERA_PERKS[(c.eras+1)%5]+"   •   Dig progress stays",20,BONE,644)
 			label(38,644,"Permanent bonus  +"+num(c.prestige)+"%  →  +"+num(c.available())+"%",22,MINT,644)
 			label(39,733,"Cancel",30,WHITE,318)
 			box(365,670,292,97,26,GOLD)
@@ -1173,12 +1194,12 @@ func shop_row(i,y):
 		if quotes.size()>80: quotes.clear()
 		quotes[key]=[qty,cost]
 	var amount=maxi(1,qty)
-	var delta=(c.strength(i,amount)-c.strength(i))*c.speed(i)/c.DELAY[i]
+	var delta=(c.strength(i,amount)-c.strength(i))*c.speed(i)/c.interval(i)
 	var held_row=hold_id>=0 and hold_item==i and hold_tab==0
 	var merge_ready=c.count[i]>=10
 	slab(10,y,700,78,Color("e9cf93") if i%2==0 else Color("dfbd80"),9)
 	socket(Vector2(60,y+39),33,Color("604638"))
-	thumbnail(i,Vector2(62,y+44),.43 if i in [7,17,22] else .55,c.alpha[i]>0)
+	thumbnail(i,Vector2(62,y+44),.43 if c.Atlas.model(c.eras,i) in [7,17,22] else .55,c.alpha[i]>0)
 	label(102,y+32,c.NAMES[i],23,OBSIDIAN,232)
 	label(102,y+60,"+"+num(delta)+" DNA/s",19,Color("15534a"),232)
 	if merge_ready:
@@ -1192,3 +1213,32 @@ func shop_row(i,y):
 	label(497,top+26,"Buy ×"+str(qty) if qty else "Need "+num(ceilf(c.price(i)-c.dna)),18,INK if qty else BONE,197)
 	label(497,top+52,num(cost if qty else c.price(i))+" DNA",21,OBSIDIAN if qty else WHITE,197)
 	if held_row: box(501,y+70,maxf(2,186*minf(1,hold_seconds/3.)),5,2,JADE)
+
+func era_page():
+	draw_rect(Rect2(0,0,720,1280),OBSIDIAN)
+	var age=c.eras%5
+	label(28,78,"‹   Nest",25,MINT,120)
+	label(170,80,"Cycle "+str(1+c.cycle())+"   /   "+c.AGES[age],36,GOLD,510)
+	for j in 5:
+		var x=12+j*140
+		slab(x,129,134,88,HONEY if age==j else (JADE if j<age else SLATE),9)
+		label(x+3,164,c.AGES[j],19,INK if age==j else WHITE,128)
+		label(x+3,195,num(c.Atlas.TARGETS[j]),19,INK if age==j else BONE,128)
+	label(20,274,c.ERA_PERKS[age]+"   •   "+str(c.collected())+" of 20 recruited",25,WHITE,680)
+	for j in 20:
+		var x=23+j%5*136
+		var y=309+floori(j/5.)*127
+		slab(x,y,128,119,JADE if c.active(j) else SLATE,9)
+		thumbnail(j,Vector2(x+65,y+56),.52,c.alpha[j]>0)
+		if not c.active(j): draw_rect(Rect2(x+6,y+8,116,76),Color("0b182590"))
+		label(x+3,y+104,c.NAMES[j],17,GOLD if c.active(j) else WHITE,122)
+	label(25,867,num(c.total)+" / "+num(c.next_goal())+" era DNA",32,GOLD,670)
+	box(56,886,608,13,6,SLATE)
+	box(56,886,maxf(2,608*minf(1.,c.total/c.next_goal())),13,6,MINT)
+	label(20,953,"Keep skills, fossils, digs and permanent boosts",23,WHITE,680)
+	label(20,994,"After Lost World, restart with +10% per cycle and the same goals",20,BONE,680)
+	badge(42,1030,636,120,HONEY)
+	var action="Find missing dino" if c.collected()<20 else "Return to nest"
+	if c.ready_to_ascend(): action="Ascend   •   +"+num(c.reward())+" shards"
+	label(53,1103,action,31,INK,614)
+	label(20,1210,"Prestige +"+num(c.prestige)+"%   •   Cycle bonus +"+str(c.cycle()*10)+"%",23,MINT,680)
