@@ -157,6 +157,8 @@ func save_game():
 	var cfg=ConfigFile.new()
 	for k in FIELDS:
 		cfg.set_value("nest",k,get(k))
+	# ConfigFile decimal text rounds large balances. Preserve every bit of these doubles.
+	cfg.set_value("nest","exact",var_to_bytes([dna,total,lifetime,Time.get_unix_time_from_system()]))
 	cfg.set_value("nest","time",Time.get_unix_time_from_system())
 	cfg.save("user://nest.cfg")
 func restore():
@@ -164,10 +166,18 @@ func restore():
 	if cfg.load("user://nest.cfg")!=OK: return
 	for k in FIELDS:
 		set(k,cfg.get_value("nest",k,get(k)))
+	var stamp=cfg.get_value("nest","time",0)
+	if cfg.has_section_key("nest","exact"):
+		var exact=bytes_to_var(cfg.get_value("nest","exact"))
+		if exact is Array and exact.size()==4:
+			dna=exact[0]
+			total=exact[1]
+			lifetime=exact[2]
+			stamp=exact[3]
 	normalize_roster()
 	while skills.size()<36: skills.append(0)
 	lifetime=maxf(lifetime,total)
-	away(Time.get_unix_time_from_system()-cfg.get_value("nest","time",0))
+	away(Time.get_unix_time_from_system()-stamp)
 func away(seconds):
 	earned=floor(rate(false)*clampf(seconds,0.,28800.+14400*skills[23])*(1.+skills[10]*.5+loot[2]*.01+(.6 if mutation==3 else 0.)))
 	gain(earned)
