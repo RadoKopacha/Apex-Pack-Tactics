@@ -116,6 +116,8 @@ var crew=[]
 var rotate_time=0.
 var shift=0
 var motion={}
+var lands_at={}
+var opening=-10.
 var show_hit=0.
 
 func rotate_crew(force=false):
@@ -142,6 +144,7 @@ func update_motion(dt):
 	for i in motion.keys():
 		motion[i]+=dt
 		var t=motion[i]
+		if t>=.48 and t-dt<.48: lands_at[i]=clock
 		if t>=.57:
 			motion.erase(i)
 			anim[i]=0.
@@ -467,6 +470,14 @@ func pos(i):
 	var jump=sin(a*PI)
 	var target=contact(i)+Vector2(-dir*55,26)
 	var wind=windup(i)
+	match c.Atlas.form(c.eras,i)[1]:
+		"armor": return r.lerp(target,a)+Vector2(-dir*wind*21,19*jump)
+		"plates": return r.lerp(target,a)+Vector2(dir*jump*22,-jump*17)
+		"bird": return r.lerp(target,a)+Vector2(dir*jump*13,-jump*74)
+		"runner": return r.lerp(target,a)+Vector2(dir*jump*18,-jump*20)
+		"duck": return r.lerp(target,a)+Vector2(-dir*wind*30,-jump*28)
+		"giant": return r.lerp(target,a)+Vector2(0,-jump*8)
+		"grazer": return r.lerp(target,a)+Vector2(0,-jump*26)
 	if c.Atlas.form(c.eras,i)[1]=="frill": return r.lerp(target,a)+Vector2(-dir*wind*27,wind*12-7*a)
 	if c.Atlas.swings(c.eras,i): return r.lerp(target,a)+Vector2(-dir*wind*18,jump*13)
 	if c.Atlas.flies(c.eras,i): return r.lerp(target,a)+Vector2(-dir*wind*19,-jump*54)
@@ -610,6 +621,7 @@ func touch(p,id):
 	if p.y>=704:
 		if p.y<793:
 			previous=tab
+			opening=clock
 			if p.x>=282 and p.x<437:
 				press=-1
 				enter_mine(c)
@@ -979,9 +991,13 @@ func drawer():
 		var x=edges[j]
 		var w=edges[j+1]-x
 		var active=tab==[0,1,4,2,3][j]
-		if active: box(x+5,715,w-10,61,10,PAPER)
-		if j>0 and not active: draw_line(Vector2(x,729),Vector2(x,758),BRASS,1)
-		engraved(x+4,754,["Dinos","Upgrades","Excavation","Hunt","Skills"][j],25,TYPE if active else (GOLD if j==2 else WHITE),w-8)
+		var y=711+(0 if active else 4)+6*(1.-smoothstep(0.,.18,clock-opening))
+		box(x+3,y,w-6,68,9,Color("422823"))
+		box(x+4,y,w-8,63,8,PAPER if active else Color("89502f"))
+		for k in 3: draw_line(Vector2(x+9,y+8+k*19),Vector2(x+w-9,y+6+k*19),Color("47241729"),2)
+		for d in [13,w-13]: draw_circle(Vector2(x+d,y+12),3,BRASS)
+		crest_icon(j,Vector2(x+w*.5,y+17),RUST if active else GOLD)
+		engraved(x+6,y+54,["Dinos","Upgrades","Excavation","Hunt","Skills"][j],22,TYPE if active else WHITE,w-12)
 	if tab==0:
 		for j in 5:
 			var x=10+j*114
@@ -996,7 +1012,7 @@ func drawer():
 	label(589,821,["×1","×10","×100","MAX"][bulk],22,TYPE,104)
 	for row in 5:
 		var i=row+roster*5 if tab==0 else row
-		var y=850+row*84
+		var y=850+row*84+16*(1.-smoothstep(.025*row,.18+.025*row,clock-opening))
 		if tab==0:
 			shop_row(i,y)
 			continue
@@ -1062,11 +1078,15 @@ func _draw():
 	var stage=int(c.total>=2500)+int(c.total>=30000)
 	valley(stage)
 	landscape()
+	wild(season)
 	weather()
+	glow_bugs(season)
+	weave(E+Vector2(0,148),false)
 	var offset=Vector2(sin(clock*148)*6,cos(clock*156)*4) if shake>0 else Vector2.ZERO
 	var pulse=1.+maxf(wob,0.)*.16*sin(41*wob)+(.045*sin(clock*20) if mystery>0 else 0.)
 	var charge=minf(1.,held) if press>=0 else 0.
 	if hatch_fx<.27: shell(E+offset,sin(clock*30)*maxf(wob,0.)*.44+(.15*sin(clock*17) if mystery>0 else 0.),pulse*clampf(1.-hatch_fx/.27,.05,1.),c.heat,charge,stage,float(c.wear)/c.hardness(),c.mutation)
+	weave(E+Vector2(0,148),true)
 	if wave>0: draw_arc(E,160+(1.-wave/.46)*280,0,TAU,90,Color(1,1,.8,wave*2),9,true)
 	if cracks<0:
 		draw_circle(spot,41,Color("ff800080"))
@@ -1090,6 +1110,14 @@ func _draw():
 				poly([edge,edge+Vector2(196*d,0),edge+Vector2(149*d,25),edge+Vector2(42*d,49),edge+Vector2(0,85)],Color("63433b"))
 				limb(edge,edge+Vector2(196*d,0),7,Color("79ad53") if stage==0 else Color("c58453"))
 			oval(POS[slot]+Vector2(0,31),55,8,Color("12333755"))
+		var since_land=clock-lands_at.get(i,-10.)
+		if since_land<1. and not c.Atlas.flies(c.eras,i):
+			var ground=POS[slot]+Vector2(0,31)
+			p.y+=7*sin(since_land*22)*exp(-since_land*10)
+			for d in [-1,1]:
+				for toe in 3: oval(ground+Vector2(d*20+toe*5,abs(toe-1)*3),2,4,Color(.19,.09,.04,.65*(1.-since_land)))
+				if since_land<.4:
+					for j in 4: draw_circle(ground+Vector2(d*(16+since_land*(60+j*44)),-sin(since_land*7)*(8+j*4)),5+j,Color(1,.82,.59,.65-since_land*1.5))
 		if c.mood[i]>0: star(p+Vector2(-45,-35),11,GOLD)
 		dino(i,p,k,facing,anim[i],c.alpha[i]>0,c.relic[2]>0 or c.legend,windup(i))
 		if i==4 and anim[i]>0: draw_arc(p+Vector2(facing*42,-19),44-anim[i]*25,2.4,4.,20,WHITE,4)
@@ -1173,7 +1201,7 @@ func _draw():
 	if boss>0: info="Hit the egg!   Swipe for 8 damage"
 	for a in debris:
 		draw_set_transform(a[0],a[2])
-		poly([Vector2(-13,-6),Vector2(7,-12),Vector2(14,3),Vector2(-6,13)],WHITE)
+		poly([Vector2(-13,-6),Vector2(7,-12),Vector2(14,3),Vector2(-6,13)],Color(SHELL_TONES[c.eras%5]).lightened(.5))
 		draw_line(Vector2(-13,-6),Vector2(7,-12),GOLD,4)
 	draw_set_transform(Vector2.ZERO)
 	slab(26,635,668,58,PAPER)
@@ -1242,12 +1270,12 @@ func shop_row(i,y):
 	var merge_ready=c.count[i]>=10
 	box(11,y,698,79,8,PAPER if i%2==0 else Color("ead3a3"))
 	paper_area(Rect2(14,y+3,691,72))
-	var scale_factor=.56*c.Atlas.zoom(c.eras,i)
+	var scale_factor=.68*c.Atlas.zoom(c.eras,i)
 	var form=c.Atlas.form(c.eras,i)
 	var body_scale=c.Atlas.scale_for(c.eras,i)
 	var top_space=maxf(form[5]+form[6]+10,form[3]+(47 if form[10] in ["sail","fin","eclipse"] else 18))
-	if form[0]!="F": scale_factor=minf(scale_factor,60./((top_space+form[9]+26)*body_scale))
-	scale_factor=minf(scale_factor,116./((form[8]+form[4]+form[7]+20)*body_scale))
+	if form[0]!="F": scale_factor=minf(scale_factor,68./((top_space+form[9]+26)*body_scale))
+	scale_factor=minf(scale_factor,130./((form[8]+form[4]+form[7]+20)*body_scale))
 	oval(Vector2(73,y+65),37,4,Color("82462438"))
 	thumbnail(i,plate_origin(i,73,y+64,scale_factor),scale_factor,c.alpha[i]>0)
 	engraved(131,y+32,c.NAMES[i],23,TYPE,205)
@@ -1259,7 +1287,7 @@ func shop_row(i,y):
 	else:
 		label(338,y+31,"×"+str(c.count[i])+("   α"+str(c.alpha[i]) if c.alpha[i] else ""),20,INK,146)
 		label(338,y+56,str(25-c.owned(i)%25)+(" to ×2" if c.owned(i)<25 else " to +25%"),16,INK,146)
-	var top=y+5+(3 if held_row else 0)
+	var top=y+5+(3 if held_row else 0)+1.5*sin(clock*3+i) if qty else y+5
 	box(491,top,209,67,9,RUST if qty else Color("4a493d"))
 	label(497,top+26,"Buy ×"+str(qty) if qty else "Need "+num(ceilf(c.price(i)-c.dna)),18,WHITE if qty else BONE,197)
 	label(497,top+52,num(cost if qty else c.price(i))+" DNA",21,WHITE,197)

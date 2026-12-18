@@ -55,7 +55,12 @@ func porter(x,y,t,k):
 	oval(h+Vector2(-1,-23),18,10,Color("321f20"))
 	draw_circle(h+Vector2(10,-14),2,INK)
 	limb(h+Vector2(-15,-21),h+Vector2(16,-21),3,GOLD)
+	limb(h+Vector2(-12,23),h+Vector2(12,21),3,Color("50332b"))
+	for n in 4: draw_circle(h+Vector2(-7+n*5,10+sin(n)*3),2,WHITE)
+	oval(h+Vector2(-9,-32),8,7,Color("34221d"))
+	draw_circle(h+Vector2(-7,-12),3,GOLD)
 	if k==1:
+		limb(h,h+Vector2(-16,14),4,skin)
 		for i in 3: draw_circle(h+Vector2(-37+i*10,-6),8,WHITE)
 		for i in 5: limb(h+Vector2(-45+i,i*5),h+Vector2(-8-i,i*5),3,Color("e9ab59") if i%2 else Color("a7562c"))
 	else:
@@ -93,7 +98,33 @@ func bed(c,j,y):
 		oval(flame,11,18+sin(clock*12+x)*4,Color("ff8332"))
 		oval(flame+Vector2(0,4),6,11,GOLD)
 	for h in [103,366]: timber(Vector2(37,y+h),Vector2(583,y+h))
-	skeleton(Vector2(277,y+203),5,j%3)
+	var fraction=clampf(float(c.shaft-c.STRATA[j])+c.work_mine/c.cut_cost(),0.,10.)*.1
+	skeleton(Vector2(277,y+203),floori(5*fraction),j%3)
+	if fraction<1.:
+		for n in 13:
+			var b=Vector2(182+13*n,y+203)
+			if n>=fraction*13: oval(b,18,42+sin(n*3)*11,wall.darkened(.21))
+	if j in [1,4,5]: cascade(Vector2(86,y+115),234,Color("ff642a") if j==5 else Color("49b6bd"),clock)
+	if j in [2,3,5]:
+		for n in 4:
+			var q=Vector2(105+n*19,y+247+cos(n)*12)
+			draw_circle(q,29,Color(gem,.1+.07*sin(clock*3+n)))
+			crystal(q,14+4*sin(clock+n),gem)
+	if c.miners[0]>=4:
+		for n in 5: draw_line(Vector2(50,y+169+n*36),Vector2(85,y+169+n*36),GOLD,5)
+	if c.miners[0]>=2: timber(Vector2(79,y+113),Vector2(148,y+175))
+	if c.miners[1]>=2:
+		for n in 3:
+			var p=Vector2(345+n*28,y+329)
+			box(p.x,p.y,26,25,3,Color("a76330"))
+			draw_line(p,p+Vector2(23,23),GOLD,3)
+	if c.miners[2]>=2:
+		draw_line(Vector2(340,y+113),Vector2(340,y+165),GOLD,3)
+		crystal(Vector2(340,y+178),18,MINT)
+	if c.miners[3]>=2:
+		for n in 10:
+			var q=Vector2(96+n*48,y+116)
+			poly([q,q+Vector2(32,0),q+Vector2(16,28)],GOLD if n%2 else Color("d95629"))
 	if c.finds_mine[j]:
 		if j in [3,5]: dino(2+j,Vector2(434,y+236),.48,-1,.3*sin(clock*4),true,true)
 		elif j==2:
@@ -112,10 +143,6 @@ func bed(c,j,y):
 	porter(314+sin(t)*83,y+355,t,1)
 	porter(496,y+355,PI,2)
 	for x in [618,699]: timber(Vector2(x,y),Vector2(x,y+436))
-	var lift=y+202+sin(clock*.83+j)*149
-	draw_line(Vector2(658,y),Vector2(658,lift),WHITE,3)
-	for i in 3: draw_circle(Vector2(638+20*i,lift),12,gem)
-	for i in 3: timber(Vector2(628,lift+8+i*14),Vector2(689,lift+8+i*14))
 	box(27,y+20,566,58,14,INK)
 	label(44,y+59,str(c.STRATA[j])+" m    "+BEDS[j],29,gem,534)
 	label(15,y+414,TREASURE[j]+"   +2.5% DNA" if c.finds_mine[j] else "Discovery at "+str(c.STRATA[j]+10)+" m",23,WHITE,585)
@@ -129,6 +156,17 @@ func mine_draw(c):
 	for j in c.strata()+1:
 		var y=114+j*436-cam
 		if y<733 and y> -345: bed(c,j,y)
+	var route=436.*(c.strata()+1)-96.
+	var lift=160-cam+route*(.5+.5*sin(clock*110./route))
+	if lift<780 and lift>50:
+		draw_line(Vector2(658,0),Vector2(658,lift),WHITE,3)
+		for n in 5: draw_circle(Vector2(632+n*13,lift-7-abs(sin(n))*6),11,Color("eac28a"))
+		poly([Vector2(617,lift-10),Vector2(701,lift-10),Vector2(689,lift+26),Vector2(629,lift+26)],Color("ac592d"))
+		for n in 3: draw_line(Vector2(619,lift-9+n*15),Vector2(698,lift-9+n*15),Color("f1b169"),4)
+		for x in [636,681]:
+			var hub=Vector2(x,lift+29)
+			draw_circle(hub,12,INK)
+			limb(hub,hub+Vector2.from_angle(clock*5)*8,3,GOLD)
 	var top=114+(c.strata()+1)*436-cam
 	if top<730:
 		porter(120,top+119,0,3)

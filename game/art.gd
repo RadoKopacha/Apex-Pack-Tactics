@@ -92,7 +92,8 @@ func dino(i,p,k,dir,act=0.,king=false,neon=false,wind=0.):
 	var belly=Color("ffe3a1")
 	var t=clock*(4.4 if i in [1,3,6,7,9] else 7.)+species*1.73
 	var jaw=act*(1. if i in [0,5,8,9] else .4)+wind*.62+maxf(0.,sin(t*.42))*.13
-	var step=sin(t+act*PI)
+	var nap=smoothstep(.78,.97,sin(clock*.36+id*2.7))*(1.-smoothstep(0.,.12,act+wind)) if form[0]!="F" else 0.
+	var step=sin(t+act*PI)*(1.-nap)
 	var breath=sin(clock*2.7+species)*.025
 	var heavy=i in [1,3,6,7]
 	var flying=i==2
@@ -242,7 +243,14 @@ func dino(i,p,k,dir,act=0.,king=false,neon=false,wind=0.):
 			poly([q,q+Vector2(0,-high),q+Vector2(7,-high-1),q+Vector2(7,0)],Color("a33229") if j%2 else Color("ffbc50"))
 	var head=Vector2(32+form[4]*.16+shape[2]*.34,-form[5]+sin(t*.6)*2)
 	if i==7: head.x+=form[4]*.14
-	head+=Vector2(act*9-wind*6,sin(t*.4)*2+act*4)
+	head+=Vector2(act*9-wind*6+sin(clock*1.25+id)*3,sin(t*.4)*2+act*4+nap*13)
+	match form[1]:
+		"giant": head.y+=act*25
+		"duck": head.y-=act*17
+		"hunter": jaw+=act*.55
+		"runner": head.x+=act*10
+		"bird": head.y+=act*16
+		"grazer": head.y+=act*9
 	if species in [3,10,11,14]: head+=Vector2(act*9,wind*11-act*7)
 	if i==7: head+=Vector2(6*sin(t*.4),-wind*12+act*27)
 	if species==17: head=Vector2(form[4],-form[5]+step*4+act*16)
@@ -345,15 +353,21 @@ func dino(i,p,k,dir,act=0.,king=false,neon=false,wind=0.):
 		for j in 6:
 			var root_pos=Vector2(j*7-18,h*.6)
 			spear(root_pos,root_pos+Vector2(-6,13+step*2),4,belly)
+	for row in 2:
+		for j in 5:
+			var sc=Vector2(-19+7*j+row*3,-6+row*6)
+			if form[1] in ["raptor","wing","bird"]: spear(sc,sc+Vector2(-10,6+step*2),3,light if j%2 else shade)
+			else: draw_arc(sc,3.3,.25,2.88,5,Color(light,.74),1.6,true)
 	var eye=head+Vector2(6,-4)
 	for j in 3:
 		var mark=head+Vector2(-12+j*4,4+j%2*2)
 		limb(mark,mark+Vector2(-3,4),1.2,shade)
-	if fmod(clock+id*.49,3.8)<.14 and act<.1:
+	if nap>.55 or fmod(clock+id*.49,3.8)<.14 and act<.1:
 		draw_arc(eye,6,.1,3.,14,INK,2.5,true)
 	else:
 		draw_circle(eye,8,Color("272329"))
 		draw_circle(eye,6.3,Color("ffb73f") if species%3 else MINT)
+		eye.x+=1.2*sin(clock*1.4+id)
 		oval(eye+Vector2(1.7,0),3,5.6,Color("132129"))
 		draw_circle(eye+Vector2(3,-2),1.9,Color.WHITE)
 	limb(eye-Vector2(8,10+act*3),eye+Vector2(6,-8),2,shade)
@@ -643,18 +657,25 @@ func shell(center,angle,pulse,heat,charge,stage,fracture,mutation=0):
 		draw_texture_rect(shell_cache.get_texture(),Rect2(-144,-168,288,336),false)
 	else:
 		draw_enamel(mutation,gem)
-	for j in mini(6,ceili(fracture*6)):
+	for j in 6:
+		var growth=clampf(fracture*6.-j,0.,1.)
+		if growth<=0: continue
 		var a=j*2.4-.55+era_tint*.71
 		var pts=PackedVector2Array()
-		for q in mini(6,3+int(fracture*5)):
+		for q in 7:
 			var dir=Vector2.from_angle(a+(.08 if q%2 else -.05))
-			pts.append(dir*Vector2(1.,1.23)*(52+q*12))
+			var point_crack=dir*Vector2(1.,1.23)*(47+q*10)
+			if q>0 and q>growth*6:
+				pts.append(pts[-1].lerp(point_crack,growth*6-q+1))
+				break
+			pts.append(point_crack)
+		draw_polyline(pts,Color(1,.51,.06,.24+.11*sin(clock*6)),18,true)
 		draw_polyline(pts,Color("512d25"),4+fracture*6,true)
-		if fracture>.45: draw_polyline(PackedVector2Array([pts[2],pts[2]+Vector2.from_angle(a+1.1)*27,pts[2]+Vector2.from_angle(a+.8)*39]),Color("693722"),4,true)
+		if fracture>.45 and pts.size()>2: draw_polyline(PackedVector2Array([pts[2],pts[2]+Vector2.from_angle(a+1.1)*27,pts[2]+Vector2.from_angle(a+.8)*39]),Color("693722"),4,true)
 		if fracture>.3:
 			draw_polyline(pts,Color(gem,.38),12,true)
 			draw_polyline(pts,WHITE,3,true)
-			star(pts[3],7+3*sin(clock*5+j),gem)
+			star(pts[mini(3,pts.size()-1)],7+3*sin(clock*5+j),gem)
 	if mutation:
 		for i in 12:
 			var v=Vector2.from_angle(i*TAU/12)
@@ -750,6 +771,7 @@ func draw_enamel(mutation,gem):
 			pts.append(Vector2(cos(a)*(123-j*3.4)*(1.+sin(a)*.19)-j*1.65,sin(a)*(155-j*4.4)-j*2.85))
 		var tone=Color("c27b45").lerp(Color("fff3c9"),smoothstep(1,11,j))
 		if j<3: tone=[Color("593929"),Color("ffdc87"),Color("9e562f")][j]
+		if j>2: tone=tone.lerp(Color(SHELL_TONES[era_tint%5]),.22 if era_tint%5==0 else .49)
 		if mutation and j>2: tone=tone.lerp(gem.darkened(.68 if mutation in [2,4] else .03),.73)
 		poly(pts,tone)
 	for j in 36:
@@ -760,3 +782,109 @@ func draw_enamel(mutation,gem):
 			var p=Vector2((43+j*14)*d,102-j*13+sin(era_tint+j)*6)
 			poly([p+Vector2(0,-14),p+Vector2(9,0),p+Vector2(0,13),p-Vector2(9,0)],Color("79472e"))
 			star(p,9,gem)
+
+
+	for d in [-1,1]:
+		for j in 3:
+			var q=Vector2(d*(53+j*15),-78+j*17)
+			match era_tint%5:
+				0:
+					oval(q,7,10,Color("9d4a2d"))
+					oval(q-Vector2(1,2),5,7,Color("f9ce73"))
+				1:
+					spear(q-Vector2(6*d,9),q+Vector2(7*d,9),6,Color("31704a"))
+					draw_line(q,q+Vector2(3*d,-8),MINT,2)
+				2:
+					poly([q-Vector2(8*d,9),q+Vector2(9*d,3),q+Vector2(3*d,12)],Color("80312a"))
+					limb(q,q+Vector2(3*d,5),2,GOLD)
+				3:
+					for k in 3:
+						var ray=Vector2.from_angle(k*PI/3)*9
+						draw_line(q-ray,q+ray,WHITE,3)
+				4:
+					star(q,10,Color("6d3aa5"))
+					star(q,6,WHITE)
+
+const SHELL_TONES=["efb44e","68c392","e96941","89dafa","b49afa"]
+func cascade(at,h,col,t):
+	draw_rect(Rect2(at,Vector2(47,h)),col.darkened(.24))
+	for j in 7:
+		var b=at+Vector2(3+j*7,0)
+		var dy=fmod(t*(92+j*8)+j*57,h)
+		draw_line(b,b+Vector2(0,h),col,5)
+		draw_line(b+Vector2(0,dy),b+Vector2(0,minf(h,dy+24)),col.lightened(.55),3)
+		oval(b+Vector2(0,h+sin(t*5+j)*4),12,6,col.lightened(.42))
+func wild(t):
+	var age=era_tint%5
+	var moss=Color(["84843a","378761","843f38","7aa9c3","446495"][age])
+	var water=Color(["80c6b7","65cdc6","ff7437","a9def8","9384f9"][age])
+	for j in 4:
+		var b=Vector2(fmod(t*11+j*251,1020)-154,146+j%3*36)
+		for k in 5: oval(b+Vector2(k*24,-sin(PI*k/4)*14),35,12+k%2*8,Color(1,.95,.82,.22))
+	for d in [-1,1]:
+		var edge=Vector2(360+d*328,244+24*d)
+		poly([edge-Vector2(85,0),edge+Vector2(65,0),edge+Vector2(112,248),edge+Vector2(-98,248)],moss.darkened(.48))
+		cascade(edge-Vector2(22,0),228,water,t)
+		for k in 6:
+			oval(edge+Vector2(k*16-39,237+sin(k*3)*6),16,10,moss.darkened(.25 if k%2 else .5))
+		limb(edge-Vector2(76,0),edge+Vector2(68,0),7,moss)
+		for j in 6:
+			var root=edge+Vector2((j-3)*20,-4)
+			var tip=root+Vector2(sin(j+t)*5,-23-j%3*12)
+			spear(root,tip,13,moss.lightened(.1*(j%3)))
+	for j in 3:
+		var b=Vector2(fmod(t*19+j*296+99,850)-65,485+sin(t*4+j)*2)
+		var ink=moss.darkened(.6)
+		oval(b,27,13,ink)
+		spear(b,b-Vector2(64,14+sin(t*3)*6),10,ink)
+		var top=b+Vector2(36,-31-j*8)
+		limb(b+Vector2(15,0),top,6,ink)
+		oval(top,10,6,ink)
+		for k in 4: limb(b+Vector2(k*10-15,0),b+Vector2(k*10-15+sin(t*4+k*3)*7,23),4,ink)
+	for d in [-1,1]:
+		for j in 14:
+			var b=Vector2(360+d*(246+j*9),628-j%3*6)
+			var tip=b+Vector2(sin(t*2+j*.4)*11-d*(j%4)*15,-24-(j*29)%58)
+			spear(b,tip,12,moss.lightened(j%4*.09))
+			draw_line(b,tip,moss.darkened(.35),1.6)
+func glow_bugs(t):
+	var a=.5-.5*cos(t*TAU/180)
+	for i in 21:
+		var p=Vector2(i*191%720+sin(t+i)*23,220+(i*137)%363+cos(t*.7+i)*27)
+		var f=a*(.6+.4*sin(t*3+i))
+		draw_circle(p,10,Color(1,.9,.16,.17*f))
+		draw_circle(p,3,Color(1,1,.47,f))
+func weave(b,front):
+	if not front: oval(b,157,31,Color("483026"))
+	for j in 26:
+		var a=j*PI/25
+		var p=b+Vector2(146*cos(a),sin(a)*(25 if front else -29))
+		var v=Vector2(26,-13+6*(j%5))
+		limb(p-v,p+v,6,Color("492921"))
+		limb(p-v,p+v,4,Color(["b16a34","db9553","8b4b2a"][j%3]))
+		if j%3==0: spear(p,p+Vector2(39*cos(a),-28),12,Color("79a454"))
+		if j%8==2:
+			var end=p+Vector2(28,-14)
+			limb(p,end,4,WHITE)
+			for z in [p,end]:
+				for d in [-1,1]: draw_circle(z+Vector2(2,4)*d,4,WHITE)
+func crest_icon(j,b,col):
+	match j:
+		0:
+			oval(b+Vector2(0,4),9,6,col)
+			for i in 3: oval(b+Vector2(i*9-9,-6+abs(i-1)*3),3,5,col)
+		1:
+			for i in [-1,1]: limb(b+Vector2(i*10,1),b-Vector2(0,9),2.6,col)
+			limb(b-Vector2(0,7),b+Vector2(0,10),3,col)
+		2:
+			limb(b+Vector2(-8,10),b+Vector2(6,-6),3,col)
+			draw_arc(b+Vector2(-9,10),20,-1.7,-.02,12,col,4,true)
+		3:
+			draw_arc(b,9,0,TAU,20,col,2,true)
+			for i in 4: draw_line(b+Vector2.from_angle(i*PI/2)*5,b+Vector2.from_angle(i*PI/2)*14,col,2)
+		4:
+			for i in [-1,0,1]:
+				var z=b+Vector2(11*i,-7+abs(i)*4)
+				draw_line(b+Vector2(0,9),z,col,2)
+				draw_circle(z,4,col)
+			draw_circle(b+Vector2(0,9),4,col)
