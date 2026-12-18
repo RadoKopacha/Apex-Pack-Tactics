@@ -120,6 +120,7 @@ func hunt_touch(c,p):
 					area=z
 					squad(c)
 					hunt="pack"
+					print("PACK_PICKER")
 					note_left=0.
 				else:
 					trail_note="Win "+REGIONS[z-1]+" first"

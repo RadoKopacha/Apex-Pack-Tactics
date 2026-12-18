@@ -891,8 +891,8 @@ func drawer():
 		label(x+13,754,["Dinos","Upgrades","Hunt","Skills"][j],25,OBSIDIAN if active else WHITE,154)
 		if j==2:
 			for m in 3:
-				var a=Vector2(x+45+m*7,732+sin(clock*3+m)*2)
-				poly([a,a-Vector2(12,28)*-1.,a+Vector2(5,1)],GOLD)
+				var a=Vector2(x+27+m*6,732+sin(clock*3+m)*2)
+				poly([a,a+Vector2(9,28),a+Vector2(5,1)],GOLD)
 	slab(9,792,702,49,Color("4a3428"),9)
 	if tab==0:
 		for j in 4:
@@ -930,7 +930,7 @@ func drawer():
 				ok=c.dna>=c.cost(i)
 			elif i==3:
 				title="Keepsakes & saves"
-				desc=str(c.shards)+" shards   •   Transfer save"
+				desc=num(c.shards)+" shards   •   Transfer save"
 				ok=true
 				price="Open"
 			else:

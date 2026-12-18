@@ -126,7 +126,12 @@ func dino(i,p,k,dir,act=0.,king=false,neon=false,wind=0.):
 	if flying:
 		var elbow=Vector2(-14,flap-10)
 		var tip=Vector2(-86+sin(clock*9)*13,flap+7+sin(clock*9-1.)*18)
-		poly([Vector2(12,1),elbow,tip,Vector2(-47,flap*.55+7),Vector2(-25,13)],base)
+		var wrist=Vector2(-25,13)
+		var web=tip.lerp(wrist,.54)+Vector2(0,4)
+		# Follow the moving wing tip so the trailing edge cannot cross the elbow.
+		poly([Vector2(12,1),elbow,wrist],base)
+		poly([elbow,tip,web],base)
+		poly([elbow,web,wrist],base)
 		for j in 3: draw_line(elbow,tip.lerp(Vector2(-25,13),.24+j*.26),shade,2,true)
 		limb(Vector2(12,1),elbow,3,light)
 		limb(elbow,tip,2,light)

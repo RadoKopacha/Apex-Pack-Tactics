@@ -49,7 +49,8 @@ wait_for NEST_TAB_2
 sleep 1
 adb exec-out screencap -p > grounds.png
 adb shell input tap 359 331
-sleep 1
+wait_for PACK_PICKER
+sleep 3
 adb exec-out screencap -p > pack.png
 adb shell input tap 319 1160
 wait_for HUNT_STARTED
@@ -77,4 +78,4 @@ adb exec-out screencap -p > skills.png
 adb shell input tap 60 66
 wait_for NEST_MAP_CLOSED
 adb shell pidof com.petarnikolov.ambernest.basalt
-if adb logcat -d | grep -E "SCRIPT ERROR|Fatal signal|FATAL EXCEPTION"; then exit 1; fi
+if adb logcat -d | grep -E "Invalid polygon data|SCRIPT ERROR|Fatal signal|FATAL EXCEPTION"; then exit 1; fi
