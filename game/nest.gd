@@ -115,27 +115,68 @@ const STUDY_NOTES=[
 	"Imagined hybrid with a raptor’s stride","A long, low neck and a whip-like tail",
 	"A broad bill and unusually long arms","An elongated skull with a ridged brow"
 ]
+const SCROLL=preload("res://scroll.jpg")
+const STUDIES=preload("res://sketch.jpg")
+const TAGS=["Balancing tail","Tail club","Long crest","Brow horns","Swept crest","Wing feathers","Dorsal plates","High neck","Tall sail","Heavy jaws","Bull horns","Skull dome","Twin crests","Long claws","Spiked frill","Brow ridges","Armored back","Whip tail","Broad bill","Heavy jaw"]
+# Normalized endpoints measured on each individual plate.
+const TARGETS=[Vector2(.23,.14),Vector2(.085,.12),Vector2(.58,.13),Vector2(.83,.19),Vector2(.52,.09),Vector2(.68,.58),Vector2(.48,.12),Vector2(.79,.28),Vector2(.44,.07),Vector2(.9,.28),Vector2(.76,.11),Vector2(.83,.09),Vector2(.85,.09),Vector2(.93,.68),Vector2(.54,.18),Vector2(.83,.12),Vector2(.58,.22),Vector2(.27,.13),Vector2(.93,.15),Vector2(.91,.34)]
+func sketch(i,p,size):
+	var cell=STUDIES.get_size()/Vector2(4,5)
+	var origin=Vector2(i%4,floori(i/4.))*cell
+	draw_texture_rect_region(STUDIES,Rect2(p-Vector2.ONE*size*.5,Vector2.ONE*size),Rect2(origin+Vector2.ONE*3,cell-Vector2.ONE*6))
+
+func pointer(a,b):
+	var path=PackedVector2Array()
+	for n in 26:
+		var t=n/25.
+		path.append(a.lerp(b,t)+Vector2(20*sin(t*PI),sin(17*t)*1.3))
+	draw_polyline(path,RUST,2.4,true)
+	var v=(path[20]-b).normalized()
+	for side in [-1,1]: draw_line(b,b+v.rotated(.36*side)*17,RUST,2.5,true)
+
 func stats_draw():
 	var i=detail_id
-	paper_page()
-	label(56,83,"AMBER NEST     /     SPECIMEN  %02d"%(i+1),19,SEPIA)
-	label(512,86,"Folio %02d"%(i+1),31,RUST,150)
-	rule(50,114,616)
-	label(32,196,c.NAMES[i],57,INK,656)
-	var span=minf(615.,393.*FIGURES[i][2]/FIGURES[i][3])
-	figure(i,Vector2(360,424),span)
-	label(34,662,STUDY_NOTES[i],27,SEPIA,652)
-	for j in 17:
-		draw_line(Vector2(201+j*20,700),Vector2(201+j*20,700-(14 if j%4==0 else 6)),SEPIA,1.3)
-	rule(201,700,320)
-	label(30,766,c.TRAITS[i],39,RUST,660)
-	for j in 4:
-		var y=803+75*j
-		rule(55,y,608,Color("94755788"))
-		label(62,y+47,["Growth","In the nest","Yield","Interval"][j],31,SEPIA)
-		label(281,y+47,[["Juvenile","Adult","Elder","Ancient"][c.stage(i)],str(c.owned(i)),num(c.strength(i))+" DNA per hit","%.2f seconds"%[c.DELAY[i]/c.speed(i)]][j],32,PINE,368)
-	label(32,1140,"Evolves at 10, 25 and 50 copies",25,SEPIA,656)
-	label(32,1220,"‹  Return to ledger",36,RUST,656)
+	draw_texture_rect(SCROLL,Rect2(0,0,720,1280),false)
+	draw_set_transform(Vector2(66,93),-.042)
+	label(0,0,"Amber Nest   /   Field records",28,SEPIA)
+	label(-9,69,c.NAMES[i],56,INK,445)
+	rule(3,81,419)
+	draw_set_transform(Vector2(580,126),.13)
+	stamp(-73,-46,146,92,RUST)
+	label(-73,9,"No. %02d"%(i+1),32,RUST,146)
+	draw_set_transform(Vector2.ZERO)
+	var span=minf(602.,362.*FIGURES[i][2]/FIGURES[i][3])
+	var size=Vector2(span,span*FIGURES[i][3]/FIGURES[i][2])
+	var middle=Vector2(360,414)
+	figure(i,middle,span)
+	var target=middle+size*(TARGETS[i]-Vector2(.5,.5))
+	var lx=94 if target.x>360 else 362
+	label(lx,230,TAGS[i],32,RUST,243)
+	pointer(Vector2(lx+(238 if target.x>360 else 7),222),target+Vector2(0,-7))
+	label(49,635,STUDY_NOTES[i],29,INK,621)
+	draw_set_transform(Vector2(193,819),-.109)
+	var corners=[Vector2(-118,-137),Vector2(98,-131),Vector2(120,-110),Vector2(117,131),Vector2(-100,135),Vector2(-116,127)]
+	var shadow=[]
+	for pt in corners: shadow.append(pt+Vector2(5,6))
+	poly(shadow,Color("42210b47"))
+	poly(corners,Color("f7edda"))
+	sketch(i,Vector2(0,-10),205)
+	label(-110,119,"Fig. II   •   Profile",25,SEPIA,220)
+	poly([Vector2(-59,-149),Vector2(60,-142),Vector2(56,-114),Vector2(-62,-120)],Color("bf945993"))
+	draw_set_transform(Vector2.ZERO)
+	label(328,732,"At the nest",39,INK,315)
+	rule(348,748,279)
+	label(319,799,c.TRAITS[i],32,RUST,348)
+	label(319,850,num(c.strength(i))+" DNA per hit",30,INK,348)
+	label(319,898,"Every %.2f sec"%[c.DELAY[i]/c.speed(i)],28,INK,348)
+	label(319,947,str(c.owned(i))+" in the pack",27,PINE,348)
+	rule(70,993,575)
+	label(60,1040,["Juvenile","Adult","Elder","Ancient"][c.stage(i)]+"   /   "+str(c.owned(i))+" copies",32,INK,600)
+	label(60,1081,"Evolves at 10, 25 and 50 copies",27,SEPIA,600)
+	rule(68,1112,578)
+	label(48,1187,"‹ Prev",33,RUST,151)
+	label(212,1187,"Back to nest",36,INK,296)
+	label(520,1187,"Next ›",33,RUST,151)
 
 const Colony=preload("res://colony.gd")
 const E=Vector2(360,380)
@@ -265,7 +306,7 @@ func calls_view():
 	label(71,995,"Sound & vibration",29,INK)
 	stamp(485,938,158,84,PINE)
 	label(485,991,"Off" if c.muted else "On",32,PINE,158)
-	label(55,1078,"Lifetime DNA   "+num(c.lifetime)+"     /     v0.9",23,INK,610)
+	label(55,1078,"Lifetime DNA   "+num(c.lifetime)+"     /     v0.10",23,INK,610)
 	rule(64,1110,592)
 	label(54,1170,"Back to nest",36,RUST,612)
 func strike_fx():
@@ -543,6 +584,10 @@ func touch(p,id):
 		feedback()
 		return
 	if detail_id>=0:
+		if p.y>1105 and (p.x<205 or p.x>515):
+			detail_id=posmod(detail_id+(-1 if p.x<205 else 1),20)
+			feedback()
+			return
 		detail_id=-1
 		return
 	if utility:
@@ -837,7 +882,7 @@ func tree_view():
 		var done=c.skills[i]
 		var locked=i>=3 and not c.skills[i-3]
 		oval(p,68,53,VELLUM)
-		portrait([0,3,2,1,4,0,3,1,2,10,7,11,13,6,12,9,14,8,11,5,12,10,2,7,3,4,0,8,6,14,2,1,13,5,9,10][i],p,48)
+		sketch([0,3,2,1,4,0,3,1,2,10,7,11,13,6,12,9,14,8,11,5,12,10,2,7,3,4,0,8,6,14,2,1,13,5,9,10][i],p,96)
 		if locked: oval(p,68,53,Color("f4e9d47e"))
 		if i==chosen:
 			draw_arc(p,59+sin(clock*4)*2,-3.,2.8,56,RUST,4,true)

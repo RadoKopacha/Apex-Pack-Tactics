@@ -294,6 +294,15 @@ func test():
 	assert(other.unpack_save(code) and other.egg==1 and other.lands==5 and other.count==g.c.count)
 	assert(not other.unpack_save(code+"X"))
 	print("HUNT_SAVE_PASS")
+	g.hunt=""
+	g.detail_id=19
+	g.touch(Vector2(610,1170),0)
+	assert(g.detail_id==0)
+	g.touch(Vector2(120,1170),0)
+	assert(g.detail_id==19)
+	g.touch(Vector2(360,1170),0)
+	assert(g.detail_id==-1)
+	print("DOSSIER_PASS")
 	g.queue_free()
 	await process_frame
 	print("NEST_PASS")
