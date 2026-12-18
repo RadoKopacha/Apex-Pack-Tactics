@@ -1,4 +1,4 @@
-# Amber Nest 0.10
+# Amber Nest 0.11
 Portrait Godot 4.4.1 idle game by Петър Николов. Open game/project.godot. Hold the egg to slam, tap amber cracks for crew attacks, feed helpers and merge groups of ten. Offline earnings cover up to eight hours at base production.
 
 ## Endless progression
@@ -49,3 +49,6 @@ New field ledger pages, illustrated habitat and egg, and 20 full body dinosaur s
 Twenty high resolution species illustrations across five plates replace the small sprites. The same artwork appears at the nest, in combat and in the annotated ledger.
 ## 0.10
 Tap a species in the left margin to open its scroll. Browse all twenty with Prev and Next. Each sheet pairs a full body study with an ink profile and anatomical callout.
+
+## 0.11
+Watercolor accents for tabs, purchases, dossiers, hunts and skills. Transfer progress from 0.10 through Keepsakes & saves.

@@ -69,6 +69,7 @@ func camp(c):
 	label(173,78,"Field camp",38,INK)
 	label(447,73,str(int(minf(c.shards,999999)))+" shards",23,RUST,255)
 	for i in 5:
+		if page==i: wash(i*144+10,140,124,52,PAINT[i],.35)
 		if page==i: rule(i*144+18,191,110,RUST)
 		label(i*144,178,["Museum","Treks","Artifacts","Eggs","Secrets"][i],21,RUST if page==i else INK,144)
 	label(24,277,["Fossil gallery","Daily expedition","Artifact vault","Egg mutations","Hidden records"][page],38,INK,672)

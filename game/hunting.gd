@@ -163,6 +163,7 @@ func hunt_draw(c):
 				var y=254+i*160
 				rule(28,y,664)
 				portrait(FOES[i],Vector2(122,y+74),60)
+				if i<=c.lands: wash(221,y+13,271,48,PAINT[i],.32)
 				label(236,y+48,REGIONS[i],31,INK)
 				label(236,y+87,c.NAMES[FOES[i]]+"   /   "+HAZARDS[i],19,INK)
 				label(236,y+122,["+4","+25","+150","+1K","+7K"][i]+" DNA/s" if i<c.lands else ("Hunt   ›" if i==c.lands else "Locked"),22,RUST)
@@ -175,11 +176,13 @@ func hunt_draw(c):
 				var x=20+(i%4)*170
 				var y=290+int(i/4.)*136
 				rule(x+4,y,152)
+				if pack.has(i): wash(x+10,y+12,141,74,JADE,.32)
 				if pack.has(i): draw_arc(Vector2(x+80,y+47),44,-2.8,3.2,46,RUST,4,true)
 				if c.active(i): portrait(i,Vector2(x+80,y+46),35)
 				else: label(x,y+64,"Locked",20,SEPIA,162)
 				label(x,y+110,c.NAMES[i],13 if c.NAMES[i].length()>14 else 17,RUST if pack.has(i) else INK,162)
 			label(0,1032,"Red target = critical   •   Red warning = dodge",23,PINE,720)
+			if pack.size(): wash(108,1120,504,91,HONEY,.49)
 			stamp(40,1110,640,112,PINE)
 			label(40,1178,"Start hunt" if pack.size() else "Recruit a dinosaur first",32,INK,640)
 		"fight":
@@ -193,6 +196,7 @@ func hunt_draw(c):
 					for k in armor[i]:
 						var pt=p+Vector2((k-1)*24,-40)
 						draw_line(pt-Vector2(3,10),pt+Vector2(3,-23),SEPIA,3,true)
+				if aim==i: oval(p,46,46,Color(HONEY,.5))
 				stamp(p.x-49,p.y-48,98,96,RUST if aim==i else SEPIA)
 				label(p.x-55,p.y+9,str(armor[i]) if armor[i]>0 else "×",30,RUST if aim==i else INK,110)
 				label(p.x-70,570,PARTS[i] if armor[i] else "Broken",24,INK,140)
@@ -206,6 +210,7 @@ func hunt_draw(c):
 				draw_line(Vector2(62+tick*6,960),Vector2(66+tick*6,945+sin(tick)*2),PINE,3,true)
 			label(0,1008,"Stamina   "+str(int(stamina)),21,PINE,720)
 			for j in 2:
+				wash(58+j*338,1071,254,111,LAKE if not j else POPPY,.36)
 				stamp(30+j*338,1050,310,155,RUST if not j else PINE)
 				label(24+j*348,1121,"Dodge" if not j else "Pack rush",32,INK,324)
 				label(24+j*348,1164,"17 stamina" if not j else ("40 stamina" if frenzy_hit<=0 else str(ceili(frenzy_hit))+"s"),24,INK,324)

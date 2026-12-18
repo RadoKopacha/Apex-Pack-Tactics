@@ -171,3 +171,24 @@ func bough(a,b,bend,thick,alive):
 					draw_line(f,f+Vector2(v.x*.36,0),ink,1,true)
 					draw_line(f,f+Vector2(0,-11),ink,1,true)
 		draw_polyline(path,ink,1.5,true)
+
+# Layered pigment with dry bristle edges. Stable marks stay still as the page redraws.
+const JADE=Color("006b60")
+const HONEY=Color("f6a615")
+const POPPY=Color("df542f")
+const IRIS=Color("7753bb")
+const LAKE=Color("2483b7")
+const PAINT=[JADE,HONEY,POPPY,IRIS,LAKE]
+func wash(x,y,w,h,tone,strength=.35):
+	for layer in 3:
+		var pts=PackedVector2Array()
+		for j in 34:
+			var u=(j if j<17 else 33-j)/16.
+			var v=-1 if j<17 else 1
+			var grain=sin(j*3.71+x+layer*7)
+			pts.append(Vector2(x+u*w+(1-2*u)*(layer*3+grain*2),y+h*(.5+v*(.38+.04*grain+.035*layer)+.075*(.5-u)+.03*sin(u*8+layer))))
+		draw_colored_polygon(pts,Color(tone,strength*.46))
+	for j in 7:
+		var t=(j+.5)/7.
+		var a=Vector2(x+8*sin(j*9),y+h*(t+.05))
+		draw_line(a,a+Vector2(w+7*cos(j*4),-h*.08),Color(tone,strength*.48),1.6,true)

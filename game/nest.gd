@@ -139,9 +139,12 @@ func stats_draw():
 	draw_texture_rect(SCROLL,Rect2(0,0,720,1280),false)
 	draw_set_transform(Vector2(66,93),-.042)
 	label(0,0,"Amber Nest   /   Field records",28,SEPIA)
+	var pigment=PAINT[i%5]
+	wash(2,30,432,51,pigment,.36)
 	label(-9,69,c.NAMES[i],56,INK,445)
 	rule(3,81,419)
 	draw_set_transform(Vector2(580,126),.13)
+	oval(Vector2.ZERO,69,42,Color(POPPY,.22))
 	stamp(-73,-46,146,92,RUST)
 	label(-73,9,"No. %02d"%(i+1),32,RUST,146)
 	draw_set_transform(Vector2.ZERO)
@@ -164,6 +167,7 @@ func stats_draw():
 	label(-110,119,"Fig. II   •   Profile",25,SEPIA,220)
 	poly([Vector2(-59,-149),Vector2(60,-142),Vector2(56,-114),Vector2(-62,-120)],Color("bf945993"))
 	draw_set_transform(Vector2.ZERO)
+	wash(362,696,250,47,JADE,.32)
 	label(328,732,"At the nest",39,INK,315)
 	rule(348,748,279)
 	label(319,799,c.TRAITS[i],32,RUST,348)
@@ -174,6 +178,8 @@ func stats_draw():
 	label(60,1040,["Juvenile","Adult","Elder","Ancient"][c.stage(i)]+"   /   "+str(c.owned(i))+" copies",32,INK,600)
 	label(60,1081,"Evolves at 10, 25 and 50 copies",27,SEPIA,600)
 	rule(68,1112,578)
+	wash(65,1151,117,49,HONEY,.51)
+	wash(535,1151,117,49,HONEY,.51)
 	label(48,1187,"‹ Prev",33,RUST,151)
 	label(212,1187,"Back to nest",36,INK,296)
 	label(520,1187,"Next ›",33,RUST,151)
@@ -306,7 +312,7 @@ func calls_view():
 	label(71,995,"Sound & vibration",29,INK)
 	stamp(485,938,158,84,PINE)
 	label(485,991,"Off" if c.muted else "On",32,PINE,158)
-	label(55,1078,"Lifetime DNA   "+num(c.lifetime)+"     /     v0.10",23,INK,610)
+	label(55,1078,"Lifetime DNA   "+num(c.lifetime)+"     /     v0.11",23,INK,610)
 	rule(64,1110,592)
 	label(54,1170,"Back to nest",36,RUST,612)
 func strike_fx():
@@ -862,6 +868,7 @@ func tree_view():
 	rule(26,113,666)
 	for k in 4:
 		var filled=c.skills.slice(k*9,k*9+9).count(1)
+		if k==chapter: wash(27+170*k,123,155,73,IRIS,.25)
 		if k==chapter: rule(24+170*k,202,157,RUST)
 		label(20+170*k,157,["Origins","Ancients","Wilds","Eclipse"][k],32,RUST if k==chapter else INK,170)
 		label(20+170*k,188,str(filled)+" / 9",18,SEPIA,170)
@@ -882,6 +889,7 @@ func tree_view():
 		var done=c.skills[i]
 		var locked=i>=3 and not c.skills[i-3]
 		oval(p,68,53,VELLUM)
+		if not locked: oval(p,66,51,Color([POPPY,JADE,HONEY][i%3],.38 if done else .2))
 		sketch([0,3,2,1,4,0,3,1,2,10,7,11,13,6,12,9,14,8,11,5,12,10,2,7,3,4,0,8,6,14,2,1,13,5,9,10][i],p,96)
 		if locked: oval(p,68,53,Color("f4e9d47e"))
 		if i==chosen:
@@ -914,6 +922,7 @@ func tree_view():
 	if locked: action="Locked"
 	if done: action="Learned"
 	if rank: action="Rank up   •   "+num(c.rank_cost(j))+" shards"
+	if not locked and (not done or rank): wash(111,1142,498,79,HONEY,.46)
 	stamp(53,1134,614,94,colors[j])
 	label(53,1192,action,36,colors[j],614)
 func drawer():
@@ -922,12 +931,14 @@ func drawer():
 	rule(39,712,640)
 	for i in 4:
 		var x=30+i*165
-		label(x,761,["Dinos","Upgrades","Hunt","Skills"][i],37,RUST if tab==i else INK,165)
+		wash(x+8,721,149,55,PAINT[i],.83 if tab==i else .25)
+		label(x,761,["Dinos","Upgrades","Hunt","Skills"][i],37,WHITE if tab==i and i==0 else INK,165)
 		if i<3: draw_line(Vector2(x+165,725),Vector2(x+164,775),SEPIA,1.2)
-		if tab==i: rule(x+23,770,120,RUST)
+		if tab==i: rule(x+23,775,120,PINE)
 	rule(39,784,640)
 	if tab==0:
 		for j in 4:
+			if roster==j: wash(35+j*138,796,110,40,HONEY,.42)
 			if roster==j: rule(33+j*138,837,106,RUST)
 			label(18+j*138,826,["Nest","Giants","Ancients","Apex"][j],22,Color("9e471c") if roster==j else muted,144)
 	else: label(35,828,"Hold 3 seconds to keep buying",22,INK)
@@ -994,9 +1005,10 @@ func drawer():
 		label(140,y+36,title,32,INK,349)
 		label(140,y+66,desc,18 if desc.length()>29 else 20,muted,349)
 		draw_line(Vector2(495,y+1),Vector2(494,y+85),Color("99432b88"),1.4)
-		if ok: stamp(503,y+10,176,65,RUST)
+		if ok: wash(512,y+16,158,53,JADE,.88)
+		if ok: stamp(503,y+10,176,65,PINE)
 		if hold_id>=0 and hold_item==i and hold_tab==tab: box(502,y+70,maxf(2,192*minf(1,hold_seconds/3.)),5,2,INK)
-		label(503,y+51,price,29,RUST if ok else muted,176)
+		label(503,y+51,price,29,WHITE if ok else muted,176)
 func _draw():
 	era_tint=c.eras
 	if modal=="":
@@ -1073,6 +1085,8 @@ func _draw():
 	if swipe_fx>0: strike_fx()
 	label(46,66,num(c.dna)+" DNA",44,INK,298)
 	label(41,104,"+"+num(c.rate())+" / sec",25,PINE,309)
+	wash(381,30,188,47,HONEY,.51)
+	wash(583,45,95,47,LAKE,.31)
 	label(376,66,"Field camp",34,RUST,198)
 	rule(395,74,158,RUST)
 	label(371,106,"×"+str(c.combo())+" combo",25,SEPIA,205)
