@@ -86,7 +86,7 @@ func speed(i):
 	return (1.2 if eras%5==1 else 1.)*(1.+.2*skills[19])*(2+skills[22] if mood[i]>0 else 1)*(2 if aura>0 else 1)*(3 if rush>0 else 1)*(1.5 if burst>0 else 1)
 func rate(live=true):
 	var r=relic[0]*tap()+land_income()
-	for i in NAMES.size(): r+=strength(i)/DELAY[i]*(speed(i) if live else 1)
+	for i in NAMES.size(): r+=strength(i)/DELAY[i]*(speed(i) if live else (1.2 if eras%5==1 else 1))
 	return r
 func gain(n):
 	dna+=n
@@ -291,15 +291,15 @@ func unpack_save(code):
 	return true
 
 const AGES=["Triassic","Jurassic","Cretaceous","Ice Age","Lost World"]
-const GIFTS=["Faster digs • 20%","Crew speed +20%","Tap DNA +35%","Double dig shards","All DNA +25%"]
+const ERA_PERKS=["+1 shard per dig","Crew speed +20%","Tap DNA +35%","Double dig shards","All DNA +25%"]
 var depth=0
 var dig_start=0
 var dig_end=0
 var dig_zone=0
 func dig_time():
-	return ceili((120.+86280.*depth/(depth+180.)+depth*15.)*(.8 if eras%5==0 else 1.))
+	return ceili((120.+86280.*depth/(depth+180.)+depth*15.))
 func dig_shards():
-	return (1+floori(depth/3.))*(2 if eras%5==3 else 1)
+	return (1+floori(depth/3.))*(2 if eras%5==3 else 1)+int(eras%5==0)
 func excavate(stamp,zone):
 	if dig_end==0:
 		dig_start=stamp

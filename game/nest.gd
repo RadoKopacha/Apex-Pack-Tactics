@@ -778,7 +778,7 @@ func _process(dt):
 			sparks(E,80)
 			shake=.38
 			c.save_game()
-			tell(c.AGES[c.eras%5]+"   •   "+c.GIFTS[c.eras%5])
+			tell(c.AGES[c.eras%5]+"   •   "+c.ERA_PERKS[c.eras%5])
 	c.idle+=dt
 	if c.idle>.9+2*c.skills[18]: c.heat=maxf(0.,c.heat-dt*.17)
 	wob=maxf(0.,wob-dt)
@@ -1106,7 +1106,7 @@ func _draw():
 	if bloom>0: info="Gold bloom   •   8× taps    "+str(ceili(bloom))+"s"
 	if flies.size() and flies[0][2]: info="Meteor shower   •   "+str(chain)+"/6"
 	if charge>=1: info="Release for "+str(c.slam_power())+"×!"
-	if int(clock)%16<3 and tip_time<=0: info=c.AGES[c.eras%5]+"   •   "+c.GIFTS[c.eras%5]
+	if int(clock)%16<3 and tip_time<=0: info=c.AGES[c.eras%5]+"   •   "+c.ERA_PERKS[c.eras%5]
 	if boss>0: info="Hit the egg!   Swipe for 8 damage"
 	for a in debris:
 		draw_set_transform(a[0],a[2])
@@ -1136,7 +1136,7 @@ func _draw():
 		label(38,547,"Ascend to "+c.AGES[(c.eras+1)%5] if modal=="The Asteroid" else modal,37,GOLD,644)
 		if modal=="The Asteroid":
 			label(38,588,"Reset crew, DNA & genes for "+num(c.reward())+" shards",21,WHITE,644)
-			label(38,618,c.GIFTS[(c.eras+1)%5]+"   •   Dig progress stays",20,BONE,644)
+			label(38,618,c.ERA_PERKS[(c.eras+1)%5]+"   •   Dig progress stays",20,BONE,644)
 			label(38,644,"Permanent bonus  +"+num(c.prestige)+"%  →  +"+num(c.available())+"%",22,MINT,644)
 			label(39,733,"Cancel",30,WHITE,318)
 			box(365,670,292,97,26,GOLD)

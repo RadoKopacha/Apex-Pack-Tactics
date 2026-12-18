@@ -95,7 +95,7 @@ func test():
 	b.reset()
 	assert(b.prestige==2 and b.shards==2 and b.reward()==0)
 	b.skills.fill(1)
-	assert(b.rank(0) and b.shards==1 and is_equal_approx(b.tap(),1.122*1.75*6))
+	assert(b.rank(0) and b.shards==1 and is_equal_approx(b.tap(),1.122*1.75*6*1.35))
 	b.gain(10000000)
 	for i in 25: assert(b.buy(0))
 	assert(b.milestone(0)==2 and b.price(0)==ceilf(39*pow(1.15,25)))
