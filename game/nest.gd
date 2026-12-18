@@ -574,7 +574,7 @@ func touch(p,id):
 		return
 	if intro>0:
 		intro=0.
-		if p.y<704 or p.y>=793: return
+		if (p.y<704 or p.y>=793) and not (p.y<120 and p.x>=377): return
 	if menu:
 		calls(p)
 		return

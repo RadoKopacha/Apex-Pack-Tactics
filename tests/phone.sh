@@ -1,5 +1,5 @@
 set -eu
-trap 'adb logcat -d > phone.log; grep -E "NEST_| E godot|SCRIPT ERROR|FATAL EXCEPTION" phone.log | tail -30 || true' EXIT
+trap 'adb logcat -d > phone.log; grep -E "NEST_|HUNT_|GUIDE_| E godot|SCRIPT ERROR|FATAL EXCEPTION" phone.log | tail -30 || true' EXIT
 adb install -r Amber-Nest.apk
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell wm size 720x1280
@@ -74,9 +74,16 @@ wait_for HUNT_STARTED
 sleep 1
 adb exec-out screencap -p > hunt.png
 adb shell input tap 65 65
+wait_for HUNT_TO_MAP
+sleep 1
 adb shell input tap 65 65
+wait_for HUNT_TO_NEST
+sleep 1
 for i in $(seq 1 12); do adb shell input swipe 360 380 360 380 1370; done
+sleep 2
 adb shell input tap 653 58
+sleep 3
+if ! adb logcat -d | grep -q NEST_MENU; then adb shell input tap 653 58; fi
 wait_for NEST_MENU
 sleep 1
 adb exec-out screencap -p > calls.png

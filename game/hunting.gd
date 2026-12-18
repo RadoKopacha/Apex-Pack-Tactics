@@ -111,6 +111,7 @@ func weak(i):
 func hunt_touch(c,p):
 	if p.y<110:
 		hunt="map" if hunt!="map" else ""
+		print("HUNT_TO_MAP" if hunt=="map" else "HUNT_TO_NEST")
 		return
 	match hunt:
 		"map":
