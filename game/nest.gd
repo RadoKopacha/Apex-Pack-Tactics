@@ -134,8 +134,8 @@ var show_hit=0.
 
 func rotate_crew(force=false):
 	var ready=[]
-	for q in 20:
-		var i=(roster*5+q)%20
+	for q in c.NAMES.size():
+		var i=(roster*5+q)%c.NAMES.size()
 		if c.active(i): ready.append(i)
 	if ready.is_empty():
 		crew.clear()
@@ -257,7 +257,7 @@ func calls_view():
 	label(66,994,"Sound & vibration",27,WHITE)
 	badge(485,938,158,78,JADE if not c.muted else SLATE)
 	label(485,988,"Off" if c.muted else "On",28,WHITE,158)
-	label(48,1070,"Lifetime DNA   "+num(c.lifetime)+"     /     v0.6.2",22,BONE,624)
+	label(48,1070,"Lifetime DNA   "+num(c.lifetime)+"     /     v0.7.0",22,BONE,624)
 	badge(54,1110,612,94,HONEY)
 	label(54,1170,"Back to nest",32,OBSIDIAN,612)
 func strike_fx():
@@ -356,7 +356,7 @@ func meteor(p,k):
 var flies=[]
 var mystery=0.
 var hits=0
-var anim=[0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.]
+var anim=[0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.]
 var particles=[]
 var texts=[]
 var modal=""
@@ -371,7 +371,7 @@ const Painter=preload("res://art.gd")
 func _ready():
 	var atlas=Painter.new()
 	atlas.draw.connect(atlas.paint_portraits)
-	portrait_cache=cache_surface(TILE*Vector2i(5,4),atlas)
+	portrait_cache=cache_surface(TILE*Vector2i(5,5),atlas)
 	var enamel=Painter.new()
 	enamel.draw.connect(enamel.paint_enamel)
 	shell_cache=cache_surface(EGG_SIZE,enamel)
@@ -467,9 +467,9 @@ func pos(i):
 	var target=contact(i)+Vector2(-dir*55,26)
 	var wind=windup(i)
 	if i in [3,10,11,14]: return r.lerp(target,a)+Vector2(-dir*wind*27,wind*12-7*a)
-	if i in [1,6,16]: return r.lerp(target,a)+Vector2(-dir*wind*18,jump*13)
+	if i in [1,6,16,21]: return r.lerp(target,a)+Vector2(-dir*wind*18,jump*13)
 	if i==2: return r.lerp(target,a)+Vector2(-dir*wind*19,-jump*54)
-	return r.lerp(target,a)+Vector2(-dir*wind*14,-jump*(42 if i in [0,5,12,13,18] else 15))
+	return r.lerp(target,a)+Vector2(-dir*wind*14,-jump*(42 if i in [0,5,12,13,18,20,23] else 15))
 func strike(i):
 	c.gain(c.strength(i))
 	if i==3: c.aura=7.+5*c.skills[4]+6*c.skills[31]
@@ -505,7 +505,7 @@ func crack(p,slam):
 	attack_guardian(5 if slam else (3 if crit else 1))
 	if slam or crit:
 		wave=.46
-		for i in 20:
+		for i in c.NAMES.size():
 			if c.active(i): strike(i)
 	c.gain(n)
 	wob=.32
@@ -586,7 +586,7 @@ func touch(p,id):
 	if p.y<120 and p.x>=377 and p.x<=596:
 		press=-1
 		report=""
-		page=0
+		page=5 if c.dig_end and now()>=c.dig_end else 0
 		feedback()
 		print("FIELD_CAMP")
 		return
@@ -622,7 +622,7 @@ func touch(p,id):
 				feedback()
 				return
 			if tab==1: return
-			roster=clampi(int(p.x/144),0,3)
+			roster=clampi(int(p.x/115.4),0,4)
 			feedback()
 			rotate_crew(true)
 			print("NEST_ROSTER_",roster)
@@ -631,8 +631,10 @@ func touch(p,id):
 		if i>=5: return
 		if tab==0:
 			i+=roster*5
-			if p.x<125: detail_id=i
-			elif c.count[i]>=10 and p.x<490: transact(c.merge(i))
+			if p.x<340: detail_id=i
+			elif p.x<490:
+				if c.count[i]>=10: transact(c.merge(i))
+				else: detail_id=i
 			else: purchase(i,id,p)
 		elif tab==1:
 			if i<3: purchase(i,id,p)
@@ -776,7 +778,7 @@ func _process(dt):
 			sparks(E,80)
 			shake=.38
 			c.save_game()
-			tell("New era   •   Fossil shards gained")
+			tell(c.AGES[c.eras%5]+"   •   "+c.GIFTS[c.eras%5])
 	c.idle+=dt
 	if c.idle>.9+2*c.skills[18]: c.heat=maxf(0.,c.heat-dt*.17)
 	wob=maxf(0.,wob-dt)
@@ -814,7 +816,7 @@ func _process(dt):
 	if c.auto>=1.:
 		c.auto-=1.
 		c.gain(c.tap()*c.relic[0]+c.land_income())
-	for i in 20:
+	for i in c.NAMES.size():
 		c.mood[i]-=dt
 		
 		if not c.active(i): continue
@@ -936,9 +938,9 @@ func drawer():
 				poly([a,a+Vector2(9,28),a+Vector2(5,1)],GOLD)
 	slab(9,792,702,49,Color("4a3428"),9)
 	if tab==0:
-		for j in 4:
-			if roster==j: slab(16+j*139,795,134,40,Color("956234"),7)
-			label(14+j*139,823,["Nest","Giants","Ancients","Apex"][j],20,GOLD if roster==j else BONE,138)
+		for j in 5:
+			if roster==j: slab(12+j*114,795,110,40,Color("956234"),7)
+			label(12+j*114,823,["Nest","Giants","Ancients","Apex","Wilds"][j],20,GOLD if roster==j else BONE,110)
 	else:
 		label(28,824,"Hold for 3s to keep upgrading",21,BONE)
 	badge(581,795,120,40,JADE)
@@ -946,6 +948,9 @@ func drawer():
 	for row in 5:
 		var i=row+roster*5 if tab==0 else row
 		var y=850+row*84
+		if tab==0:
+			shop_row(i,y)
+			continue
 		var title=""
 		var desc=""
 		var price=""
@@ -954,33 +959,24 @@ func drawer():
 		slab(10,y,700,77,Color("2d4243") if row%2==0 else Color("27383e"),12)
 		draw_line(Vector2(116,y+10),Vector2(116,y+68),Color("162727"),3)
 		socket(Vector2(65,y+38),34,accent)
-		if tab==0:
-			thumbnail(i,Vector2(66,y+44),.43 if i in [7,17] else .55,c.alpha[i]>0)
-			title=c.NAMES[i]+"  ×"+str(c.count[i])
-			if c.alpha[i]>0: title+="   α"+str(c.alpha[i])
-			desc=c.TRAITS[i] if not c.active(i) else str(c.owned(i)%25)+"/25 to ×2   •   "+num(c.strength(i))+"/hit"
-			if c.count[i]>=10: desc="Merge 10   ›   Alpha ×"+str(25+15*c.skills[7])
-			price="Buy "+num(c.price(i))
-			ok=c.dna>=c.price(i)
+		emblem(i+3,Vector2(65,y+38),.76,0.)
+		if i<3:
+			title=c.GENES[i]+"    Lv "+str(c.gene[i])
+			desc=["Tap power ×2","Crew power +40%","Critical multiplier +2"][i]
+			price=num(c.cost(i))+" DNA"
+			ok=c.dna>=c.cost(i)
+		elif i==3:
+			title="Keepsakes & saves"
+			desc=num(c.shards)+" shards   •   Transfer save"
+			ok=true
+			price="Open"
 		else:
-			emblem(i+3,Vector2(65,y+38),.76,0.)
-			if i<3:
-				title=c.GENES[i]+"    Lv "+str(c.gene[i])
-				desc=["Tap power ×2","Crew power +40%","Critical multiplier +2"][i]
-				price=num(c.cost(i))+" DNA"
-				ok=c.dna>=c.cost(i)
-			elif i==3:
-				title="Keepsakes & saves"
-				desc=num(c.shards)+" shards   •   Transfer save"
-				ok=true
-				price="Open"
-			else:
-				title="Asteroid   •   +"+num(c.prestige)+"%"
-				desc=num(c.lifetime)+" / "+num(c.next_goal())+" DNA"
-				box(131,y+68,328,4,2,OBSIDIAN)
-				if c.progress()>.025: box(131,y+68,328*c.progress(),4,2,LAVA)
-				ok=c.reward()>0
-				price="+"+num(c.reward())+" levels" if ok else str(floori(100*c.progress()))+"%"
+			title=c.AGES[c.eras%5]+"  ›  "+c.AGES[(c.eras+1)%5]
+			desc=num(c.lifetime)+" / "+num(c.next_goal())+" DNA"
+			box(131,y+68,328,4,2,OBSIDIAN)
+			if c.progress()>.025: box(131,y+68,328*c.progress(),4,2,LAVA)
+			ok=c.reward()>0
+			price="+"+num(c.reward())+" levels" if ok else str(floori(100*c.progress()))+"%"
 		label(127,y+32,title,25,WHITE,354)
 		label(127,y+60,desc,19,accent,354)
 		var held_now=hold_id>=0 and hold_item==i and hold_tab==tab
@@ -1026,7 +1022,7 @@ func _draw():
 		var i=crew[slot]
 		var p=pos(i)+offset
 		var facing=1 if slot%2==0 else -1
-		if i in [1,6,16]: facing*=-1
+		if i in [1,6,16,21]: facing*=-1
 		if i!=2:
 			if slot>=2:
 				var edge=Vector2(0 if slot==2 else 720,385)
@@ -1076,7 +1072,7 @@ func _draw():
 	label(108,64,num(c.dna)+" DNA",30 if num(c.dna).length()>6 else 39)
 	label(110,97,"+"+num(c.rate())+" / sec",22,MINT)
 	box(385,28,187,45,19,Color("285654"))
-	label(385,59,"Field camp",23,GOLD,187)
+	label(385,59,"Fossil ready!" if c.dig_end and now()>=c.dig_end else "Field camp",23,GOLD,187)
 	label(363,94,"×"+str(c.combo())+" combo",22,GOLD,218)
 	box(608,18,96,98,29,INK)
 	for j in 3: limb(Vector2(635,50+17*j),Vector2(677,50+17*j),3,WHITE)
@@ -1094,7 +1090,7 @@ func _draw():
 	if c.total>5: info="+"+num(c.tap()*c.combo())+" per tap   •   Hold to slam"
 	if c.total>=500 and crew.size()==4 and int(clock)%12<3:
 		var team=0
-		for member in 20:
+		for member in c.NAMES.size():
 			if c.active(member): team+=1
 		if team>4: info=str(team)+" species earning   •   4 at the nest"
 	if ember>0: info="Sun bloom   3×   "+str(ceili(ember))+"s"
@@ -1110,7 +1106,7 @@ func _draw():
 	if bloom>0: info="Gold bloom   •   8× taps    "+str(ceili(bloom))+"s"
 	if flies.size() and flies[0][2]: info="Meteor shower   •   "+str(chain)+"/6"
 	if charge>=1: info="Release for "+str(c.slam_power())+"×!"
-	if int(clock)%16<3 and tip_time<=0: info=["Jungle","Ancient swamp","Frozen wilds","Volcanic wastes","Meteor storm","Glow forest"][c.eras%6]+"   •   Egg "+str(c.egg+1)
+	if int(clock)%16<3 and tip_time<=0: info=c.AGES[c.eras%5]+"   •   "+c.GIFTS[c.eras%5]
 	if boss>0: info="Hit the egg!   Swipe for 8 damage"
 	for a in debris:
 		draw_set_transform(a[0],a[2])
@@ -1137,9 +1133,10 @@ func _draw():
 	if modal!="":
 		draw_rect(Rect2(0,0,720,1280),Color("061a21bf"))
 		box(38,471,644,325,35,INK)
-		label(38,547,modal,42,GOLD,644)
+		label(38,547,"Ascend to "+c.AGES[(c.eras+1)%5] if modal=="The Asteroid" else modal,37,GOLD,644)
 		if modal=="The Asteroid":
-			label(38,602,"Trade crew, DNA & upgrades for "+num(c.reward())+" shards",21,WHITE,644)
+			label(38,588,"Reset crew, DNA & genes for "+num(c.reward())+" shards",21,WHITE,644)
+			label(38,618,c.GIFTS[(c.eras+1)%5]+"   •   Dig progress stays",20,BONE,644)
 			label(38,644,"Permanent bonus  +"+num(c.prestige)+"%  →  +"+num(c.available())+"%",22,MINT,644)
 			label(39,733,"Cancel",30,WHITE,318)
 			box(365,670,292,97,26,GOLD)
@@ -1156,3 +1153,42 @@ func _draw():
 			draw_circle(p+Vector2(30*j,-20),18,WHITE)
 			draw_circle(p+Vector2(30*j,-14),9,INK)
 		oval(p+Vector2(0,31),15,19,INK)
+
+var quotes={}
+func shop_row(i,y):
+	var key=Vector3i(i,c.owned(i),bulk)
+	var quote=quotes.get(key,[0,0.])
+	var qty=quote[0]
+	var cost=quote[1]
+	if cost>c.dna:
+		qty=0
+		cost=0.
+	var cap=[1,10,100,10000][bulk]
+	while qty<cap:
+		var step_price=c.price(i,qty)
+		if cost+step_price>c.dna: break
+		qty+=1
+		cost+=step_price
+	if qty!=quote[0]:
+		if quotes.size()>80: quotes.clear()
+		quotes[key]=[qty,cost]
+	var amount=maxi(1,qty)
+	var delta=(c.strength(i,amount)-c.strength(i))*c.speed(i)/c.DELAY[i]
+	var held_row=hold_id>=0 and hold_item==i and hold_tab==0
+	var merge_ready=c.count[i]>=10
+	slab(10,y,700,78,Color("e9cf93") if i%2==0 else Color("dfbd80"),9)
+	socket(Vector2(60,y+39),33,Color("604638"))
+	thumbnail(i,Vector2(62,y+44),.43 if i in [7,17,22] else .55,c.alpha[i]>0)
+	label(102,y+32,c.NAMES[i],23,OBSIDIAN,232)
+	label(102,y+60,"+"+num(delta)+" DNA/s",19,Color("15534a"),232)
+	if merge_ready:
+		badge(342,y+10,139,57,JADE)
+		label(346,y+46,"Merge 10",21,WHITE,131)
+	else:
+		label(338,y+31,"×"+str(c.count[i])+("   α"+str(c.alpha[i]) if c.alpha[i] else ""),20,INK,146)
+		label(338,y+56,str(25-c.owned(i)%25)+" to ×2",16,INK,146)
+	var top=y+5+(3 if held_row else 0)
+	badge(491,top,209,67,HONEY if qty else SLATE)
+	label(497,top+26,"Buy ×"+str(qty) if qty else "Need "+num(ceilf(c.price(i)-c.dna)),18,INK if qty else BONE,197)
+	label(497,top+52,num(cost if qty else c.price(i))+" DNA",21,OBSIDIAN if qty else WHITE,197)
+	if held_row: box(501,y+70,maxf(2,186*minf(1,hold_seconds/3.)),5,2,JADE)

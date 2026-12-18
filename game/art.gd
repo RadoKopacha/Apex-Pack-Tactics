@@ -58,12 +58,12 @@ func limb(a,b,r,c):
 	draw_circle(b,r,c)
 var era_tint=0
 func evolved(i):
-	var dye=Color(["94df38","ff9255","44e6ec","c6a6ff","ff689b","00cea1","cbdf5c","66aaff","ffbb34","e85737","ff576e","f6db86","4fde78","9593fa","ed8af2","ffba55","7297ff","c5df5a","57e4b7","dd609f"][i])
+	var dye=Color(["94df38","ff9255","44e6ec","c6a6ff","ff689b","00cea1","cbdf5c","66aaff","ffbb34","e85737","ff576e","f6db86","4fde78","9593fa","ed8af2","ffba55","7297ff","c5df5a","57e4b7","dd609f","ffbc69","52fcb7","ae8aff","f282aa","5acafa"][i])
 	return Color.from_hsv(fposmod(dye.h+maxi(0,era_tint-1)*.067,1.),dye.s,dye.v)
 func dino(i,p,k,dir,act=0.,king=false,neon=false,wind=0.):
 	var species=i
-	if i>=10: i=[9,0,5,4,3,5,1,7,4,9][i-10]
-	var base=Color(["70c963","db7948","41bcdc","a081d1","f16b52","50b4ae","85ad5d","76acd2","df8651","b85849","cc643a","bf9a5c","69a769","649bb9","c276a5","ed9a36","596eb2","94bf52","239f8e","a84376"][species]) if not neon else evolved(species)
+	if i>=10: i=[9,0,5,4,3,5,1,7,4,9,0,6,7,5,9][i-10]
+	var base=Color(["70c963","db7948","41bcdc","a081d1","f16b52","50b4ae","85ad5d","76acd2","df8651","b85849","cc643a","bf9a5c","69a769","649bb9","c276a5","ed9a36","596eb2","94bf52","239f8e","a84376","df994f","48a581","908bd1","c34a69","428eaf"][species]) if not neon else evolved(species)
 	if neon: base=base.lightened(.08)
 	elif era_tint>0: base=evolved(species)
 	var shade=base.darkened(.42)
@@ -246,6 +246,31 @@ func dino(i,p,k,dir,act=0.,king=false,neon=false,wind=0.):
 	if species==5:
 		for j in 4: limb(head-Vector2(6+j*3,9),head-Vector2(22+j*4,23-j*4),3,shade)
 	match species:
+		20:
+			limb(head+Vector2(12,0),head+Vector2(41,4+act*6),5,base)
+			for j in 6: oval(Vector2(-35+j*10,-6),3,6,shade)
+			limb(head-Vector2(10,6),head+Vector2(15,-3),2,belly)
+		21:
+			for j in [-1,1]:
+				var shoulder=Vector2(16,3+j*5)
+				limb(shoulder,shoulder+Vector2(-30,25*j+step*4),4,belly)
+			for j in 4:
+				var tip=tail.lerp(Vector2.ZERO,.13+j*.12)
+				limb(tip,tip+Vector2(-10,-19-j*2),3,WHITE)
+		22:
+			for j in 7:
+				var spine=head.lerp(Vector2(0,-12),.21+j*.105)
+				limb(spine,spine+Vector2(-23-step*2,-25+j),3,shade)
+				limb(spine,spine+Vector2(-18,-28+j),2,belly)
+		23:
+			for j in 6:
+				limb(Vector2(18,3),Vector2(-20+j*7,24+step*5-act*24+j),4,light if j%2 else shade)
+				limb(tail,tail+Vector2(-14+j*3,-19+j*6),3,light)
+			limb(head-Vector2(5,7),head+Vector2(15,-5),3,INK)
+		24:
+			poly([head+Vector2(14,-9),head+Vector2(26,-32),head+Vector2(28,-7)],belly)
+			for j in 7: oval(Vector2(-35+j*8,-16-3*sin(j*.5)),5,6,COPPER)
+			limb(head-Vector2(10,12),head+Vector2(7,-12),4,COPPER)
 		15:
 			limb(head+Vector2(-5,-17),head+Vector2(12,-23),5,Color("d74023"))
 			for j in 6: poly([Vector2(-37+j*9,-10),Vector2(-33+j*9,-24),Vector2(-28+j*9,-12)],shade)
@@ -299,8 +324,7 @@ func dino(i,p,k,dir,act=0.,king=false,neon=false,wind=0.):
 		draw_circle(q-Vector2(0,8),4,Color.TOMATO)
 	draw_set_transform(Vector2.ZERO)
 func valley(stage):
-	var sky=[["218e96","ffec99"],["813f56","ffac52"],["382856","ef7890"]][stage]
-	if era_tint>0: sky=[["218e96","ffec99"],["285448","bcc87e"],["456ea8","e4fcff"],["702131","ff962d"],["332146","fb7075"],["141b53","307779"]][era_tint%6]
+	var sky=[["d77641","ffe6a5"],["285448","bcc87e"],["702131","ff962d"],["456ea8","e4fcff"],["141b53","307779"]][era_tint%5]
 	for i in 64: draw_rect(Rect2(0,i*11,720,12),Color(sky[0]).lerp(Color(sky[1]),i/54.))
 	draw_circle(Vector2(544,218),82,Color("ffefaf66"))
 	draw_circle(Vector2(544,218),63,WHITE)
@@ -313,9 +337,9 @@ func valley(stage):
 	for i in 6:
 		var x=i*157-44
 		var y=250+i*77%159
-		poly([Vector2(x-160,546),Vector2(x-29,y),Vector2(x+26,y),Vector2(x+194,546)],Color("518777") if not stage else Color("803b48"))
+		poly([Vector2(x-160,546),Vector2(x-29,y),Vector2(x+26,y),Vector2(x+194,546)],Color(["b05835","518777","803b48","7ca8be","62488e"][era_tint%5]))
 		poly([Vector2(x-29,y),Vector2(x-84,546),Vector2(x+194,546),Vector2(x+26,y)],Color("173f495a"))
-		if stage: poly([Vector2(x-29,y),Vector2(x+26,y),Vector2(x+62,y+67),Vector2(x+10,y+25),Vector2(x-20,y+94)],Color("ff7044"))
+		if era_tint%5 in [2,3]: poly([Vector2(x-29,y),Vector2(x+26,y),Vector2(x+62,y+67),Vector2(x+10,y+25),Vector2(x-20,y+94)],WHITE if era_tint%5==3 else Color("ff7044"))
 	for j in 2:
 		for i in 16:
 			draw_circle(Vector2(i*53,481+54*j+32*sin(i*7.7)),78,Color(["287469","154e49"][j] if not stage else ["683448","42283f"][j]))
@@ -463,7 +487,7 @@ func emblem(i,p,size,angle):
 			for j in 4: draw_circle(Vector2(-9,9)+Vector2.from_angle(j*1.7)*11,4,COPPER)
 	draw_set_transform(z)
 func landscape():
-	var biome=era_tint%6
+	var biome=[0,1,3,2,5][era_tint%5]
 	if not biome: return
 	draw_rect(Rect2(0,0,720,704),[Color.TRANSPARENT,Color("335c2780"),Color("bbecff95"),Color("ed481944"),Color("82355177"),Color("061349a8")][biome])
 	for i in 30:
@@ -571,7 +595,7 @@ func refresh_art(stage,mutation,era,neon):
 
 func paint_portraits():
 	clock=.71
-	for id in 20:
+	for id in 25:
 		dino(id,Vector2(TILE*Vector2i(id%5,int(id/5.)))+Vector2(128,112),PORTRAIT_SCALE,1,0.,false,cache_neon)
 func thumbnail(id,p,k,king=false):
 	if portrait_cache==null:

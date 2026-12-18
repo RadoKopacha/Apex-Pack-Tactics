@@ -30,7 +30,7 @@ var trail_note=""
 var note_left=0.
 func squad(c):
 	pack.clear()
-	for i in range(19,-1,-1):
+	for i in range(c.NAMES.size()-1,-1,-1):
 		if c.active(i) and pack.size()<3: pack.append(i)
 func begin_hunt(c):
 	if pack.is_empty() or area>c.lands: return
@@ -89,8 +89,8 @@ func hunting_step(c,dt):
 		volley=.95 if not pack.has(4) else .72
 		for i in pack:
 			var hit=1.6+i*.16+c.stage(i)*.6
-			if i in [9,19]: hit*=1.45
-			if i in [8,15]: bleed=2.
+			if i in [9,19,24]: hit*=1.45
+			if i in [8,15,23]: bleed=2.
 			if i==5 and round_id%2==0: hit*=1.6
 			enemy-=hit*(1.+c.meat*.01)*(1.55 if armor[1]==0 else 1.)
 	if incoming<=0:
@@ -127,7 +127,7 @@ func hunt_touch(c,p):
 					note_left=2.
 		"pack":
 			if p.y>=290 and p.y<970 and p.x>=20 and p.x<700:
-				var i=int((p.y-290)/136)*4+int((p.x-20)/170)
+				var i=int((p.y-290)/136)*5+int((p.x-20)/136)
 				if not c.active(i):
 					trail_note="Recruit "+c.NAMES[i]+" in Dinos first"
 					note_left=2.
@@ -242,22 +242,22 @@ func hunt_draw(c):
 					label(x+6,218,c.NAMES[pack[j]],22,WHITE,199)
 					label(x+7,246,c.TRAITS[pack[j]],17,BONE,197)
 				else: label(x,235,"+  Slot "+str(j+1),22,BONE,211)
-			for i in 20:
-				var x=20+(i%4)*170
-				var y=290+int(i/4.)*136
+			for i in c.NAMES.size():
+				var x=20+(i%5)*136
+				var y=290+int(i/5.)*136
 				var active=c.active(i)
 				var picked=pack.has(i)
-				slab(x,y,162,125,Color("256c5f") if picked else (SLATE if active else Color("213036")))
-				oval(Vector2(x+81,y+81),47,7,Color("101c2390"))
-				var zoom=.54 if i in [7,17] else .74
-				if picked: dino(i,Vector2(x+80,y+58),zoom,1,.35*maxf(0.,sin(clock*3+i)),c.alpha[i]>0)
-				else: thumbnail(i,Vector2(x+80,y+58),zoom,c.alpha[i]>0)
+				slab(x,y,130,125,Color("256c5f") if picked else (SLATE if active else Color("213036")))
+				oval(Vector2(x+65,y+81),47,7,Color("101c2390"))
+				var zoom=.49 if i in [7,17,22] else .61
+				if picked: dino(i,Vector2(x+65,y+58),zoom,1,.35*maxf(0.,sin(clock*3+i)),c.alpha[i]>0)
+				else: thumbnail(i,Vector2(x+65,y+58),zoom,c.alpha[i]>0)
 				if not active:
-					draw_rect(Rect2(x+6,y+7,150,82),Color("11232799"))
+					draw_rect(Rect2(x+6,y+7,118,82),Color("11232799"))
 				if picked:
 					draw_circle(Vector2(x+19,y+20),15,GOLD)
 					label(x+4,y+27,str(pack.find(i)+1),18,INK,30)
-				label(x+5,y+111,c.NAMES[i],19,GOLD if picked else (WHITE if active else Color("b0bfc0")),152)
+				label(x+5,y+111,c.NAMES[i],19,GOLD if picked else (WHITE if active else Color("b0bfc0")),120)
 			label(16,1020,trail_note if note_left>0 else "Pick up to three hunters   •   "+str(pack.size())+"/3",23,GOLD,688)
 			label(24,1061,"Tap a gold target for a critical hit",21,MINT,672)
 			badge(40,1110,640,106,HONEY if pack.size() else SLATE)

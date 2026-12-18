@@ -165,7 +165,7 @@ func test():
 	g.c.muted=true
 	g.c.gain(1e12)
 	g.tab=0
-	g.touch(Vector2(373,820),0)
+	g.touch(Vector2(286,820),0)
 	assert(g.roster==2)
 	for j in 5:
 		g.touch(Vector2(560,893+j*84),0)
@@ -251,7 +251,7 @@ func test():
 	g.c=g.Colony.new()
 	g.c.muted=true
 	g.c.gain(1e17)
-	g.touch(Vector2(499,817),0)
+	g.touch(Vector2(400,817),0)
 	assert(g.roster==3)
 	for j in 5:
 		g.touch(Vector2(600,891+j*84),0)
@@ -330,6 +330,30 @@ func test():
 	g._process(.05)
 	assert(g.wob==0.)
 	print("PERFORMANCE_PASS")
+	var site=g.Colony.new()
+	var old_data={}
+	for field in site.FIELDS:
+		if field not in ["depth","dig_zone","dig_start","dig_end"]: old_data[field]=site.get(field)
+	old_data.count=site.count.slice(0,20)
+	old_data.alpha=site.alpha.slice(0,20)
+	old_data.count[19]=3
+	var old_raw=JSON.stringify(old_data)
+	assert(site.unpack_save("NEST6."+old_raw.sha256_text().left(16)+"."+Marshalls.utf8_to_base64(old_raw)))
+	assert(site.count.size()==25 and site.count[19]==3 and site.alpha.size()==25)
+	site.dna=1e10
+	for d in range(20,25):
+		assert(site.buy(d) and site.strength(d)>0)
+	var first_time=site.dig_time()
+	site.excavate(200,2)
+	var resumed=g.Colony.new()
+	assert(resumed.unpack_save(site.pack_save()))
+	resumed.lifetime=50000.
+	resumed.reset()
+	assert(resumed.eras==1 and resumed.dig_end==200+first_time)
+	assert(resumed.excavate(199+first_time,0)=="")
+	assert(resumed.excavate(200+first_time,0)!="")
+	assert(resumed.bones[2]==1 and resumed.depth==1 and resumed.dig_time()>first_time)
+	print("QUARRY_PASS")
 	g.queue_free()
 	await process_frame
 	print("NEST_PASS")

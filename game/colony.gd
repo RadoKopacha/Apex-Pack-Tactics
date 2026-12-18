@@ -1,9 +1,9 @@
 extends RefCounted
-const NAMES=["Compsognathus","Ankylosaurus","Pterosaur","Triceratops","Parasaurolophus","Velociraptor","Stegosaurus","Brachiosaurus","Spinosaurus","T. rex","Carnotaurus","Pachycephalosaurus","Dilophosaurus","Therizinosaurus","Styracosaurus","Allosaurus","Ankyloraptor","Diplodocus","Deinocheirus","Giganotosaurus"]
-const PRICES=[30,165,560,1700,5200,16000,64000,250000,1000000,4000000,14e6,48e6,170e6,640e6,2.4e9,9e9,34e9,130e9,500e9,2e12]
-const DELAY=[1.25,5.,3.,30.,6.,1.4,4.,7.,3.,5.,3.,4.,2.,3.,6.,3.,5.,4.,3.,6.]
-const POWER=[1,38,51,1300,810,720,7400,49000,80000,510000,1e6,4e6,7e6,36e6,270e6,520e6,3100e6,9e9,27e9,195e9]
-const TRAITS=["Quick headbutts","Heavy tail crits","Catches amber flies","Crew speed ×2","Builds frenzy","Leaping claw","Spiked tail swing","Towering stomp","Snapping jaws","Crushing bite","Horn rush","Dome smash","Crest dash","Scythe swipe","Frill charge","Bleeding bite","Armored pounce","Whip tail","Giant claws","Titan bite"]
+const NAMES=["Compsognathus","Ankylosaurus","Pterosaur","Triceratops","Parasaurolophus","Velociraptor","Stegosaurus","Brachiosaurus","Spinosaurus","T. rex","Carnotaurus","Pachycephalosaurus","Dilophosaurus","Therizinosaurus","Styracosaurus","Allosaurus","Ankyloraptor","Diplodocus","Deinocheirus","Giganotosaurus","Coelophysis","Kentrosaurus","Amargasaurus","Utahraptor","Ceratosaurus"]
+const PRICES=[30,165,560,1700,5200,16000,64000,250000,1000000,4000000,14e6,48e6,170e6,640e6,2.4e9,9e9,34e9,130e9,500e9,2e12,420,3200,32000,490000,2600000]
+const DELAY=[1.25,5.,3.,30.,6.,1.4,4.,7.,3.,5.,3.,4.,2.,3.,6.,3.,5.,4.,3.,6.,1.2,3.,5.,1.5,4.]
+const POWER=[1,38,51,1300,810,720,7400,49000,80000,510000,1e6,4e6,7e6,36e6,270e6,520e6,3100e6,9e9,27e9,195e9,21,299,5100,19000,164000]
+const TRAITS=["Quick headbutts","Heavy tail crits","Catches amber flies","Crew speed ×2","Builds frenzy","Leaping claw","Spiked tail swing","Towering stomp","Snapping jaws","Crushing bite","Horn rush","Dome smash","Crest dash","Scythe swipe","Frill charge","Bleeding bite","Armored pounce","Whip tail","Giant claws","Titan bite","Needle bite","Shoulder spikes","Twin spine slam","Feathered pounce","Nasal horn strike"]
 const GENES=["Strong claws","Prime cuts","Amber focus"]
 const RELICS=["Auto tap","Amber lure","Wild plumage"]
 const RARE=["Suncrest","Moonwing","Starhorn"]
@@ -20,8 +20,8 @@ func learn(i):
 	return true
 var dna=0.
 var total=0.
-var count=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-var alpha=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+var count=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+var alpha=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
 var gene=[0,0,0]
 var rare=[0,0,0]
 var relic=[0,0,0]
@@ -33,7 +33,7 @@ const BASE=50000.
 func owned(i):
 	return count[i]+10*alpha[i]
 func multiplier():
-	return (1+skills[35])*(1.+prestige*.01)*(1.+bones.count(5)*.25+badges.count(true)*.05)
+	return (1.25 if eras%5==4 else 1.)*(1+skills[35])*(1.+prestige*.01)*(1.+bones.count(5)*.25+badges.count(true)*.05)
 func milestone(i):
 	return pow(2.,floor(owned(i)/25.))
 func rank_cost(i):
@@ -60,8 +60,8 @@ func progress():
 var tool_id=0
 var power=0
 var muted=false
-var phase=[0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0,0,0,0,0]
-var mood=[0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0,0,0,0,0]
+var phase=[0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0,0,0,0,0,0.,0.,0.,0.,0.]
+var mood=[0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0.,0,0,0,0,0,0.,0.,0.,0.,0.]
 var aura=0.
 var rush=0.
 var frenzy=0
@@ -70,23 +70,23 @@ var auto=0.
 var heat=0.
 var idle=0.
 var earned=0.
-func price(i):
-	return ceilf(1.3*PRICES[i]*pow(1.15,owned(i)))
+func price(i,extra=0):
+	return ceilf(1.3*PRICES[i]*pow(1.15,owned(i)+extra))
 func cost(i):
 	return ceilf(1.3*[110,260,440][i]*pow([2.6,1.9,1.75][i],gene[i]))
 func active(i):
 	return count[i]+alpha[i]>0
-func strength(i):
-	return (1.+meat*.01)*(1+2*skills[34])*(1.+loot[1]*.01+skills[16]*.75+(.3 if mutation==2 else 0.))*(count[i]+alpha[i]*(25+15*skills[7]))*POWER[i]*pow(1.4,gene[1])*(1.+rare[1]*.2)*(1.+skills[1]*.3)*milestone(i)*multiplier()*pow(1.1,mastery[1])
+func strength(i,extra=0):
+	return (1.+meat*.01)*(1+2*skills[34])*(1.+loot[1]*.01+skills[16]*.75+(.3 if mutation==2 else 0.))*(count[i]+extra+alpha[i]*(25+15*skills[7]))*POWER[i]*pow(1.4,gene[1])*(1.+rare[1]*.2)*(1.+skills[1]*.3)*pow(2.,floor((owned(i)+extra)/25.))*multiplier()*pow(1.1,mastery[1])
 func tap():
-	return (1+2*skills[33])*(1.+loot[0]*.01+skills[15]*.75+(.5 if mutation==1 else 0.))*pow(2.,gene[0])*(1.+rare[0]*.25)*multiplier()*pow(1.1,mastery[0])
+	return (1.35 if eras%5==2 else 1.)*(1+2*skills[33])*(1.+loot[0]*.01+skills[15]*.75+(.5 if mutation==1 else 0.))*pow(2.,gene[0])*(1.+rare[0]*.25)*multiplier()*pow(1.1,mastery[0])
 func combo():
 	return 4 if heat>=.99 else (2 if heat>=.45 else 1)
 func speed(i):
-	return (1.+.2*skills[19])*(2+skills[22] if mood[i]>0 else 1)*(2 if aura>0 else 1)*(3 if rush>0 else 1)*(1.5 if burst>0 else 1)
+	return (1.2 if eras%5==1 else 1.)*(1.+.2*skills[19])*(2+skills[22] if mood[i]>0 else 1)*(2 if aura>0 else 1)*(3 if rush>0 else 1)*(1.5 if burst>0 else 1)
 func rate(live=true):
 	var r=relic[0]*tap()+land_income()
-	for i in 20: r+=strength(i)/DELAY[i]*(speed(i) if live else 1)
+	for i in NAMES.size(): r+=strength(i)/DELAY[i]*(speed(i) if live else 1)
 	return r
 func gain(n):
 	dna+=n
@@ -143,8 +143,8 @@ func restore():
 	if cfg.load("user://nest.cfg")!=OK: return
 	for k in FIELDS:
 		set(k,cfg.get_value("nest",k,get(k)))
-	while count.size()<20: count.append(0)
-	while alpha.size()<20: alpha.append(0)
+	while count.size()<NAMES.size(): count.append(0)
+	while alpha.size()<NAMES.size(): alpha.append(0)
 	while skills.size()<36: skills.append(0)
 	lifetime=maxf(lifetime,total)
 	away(Time.get_unix_time_from_system()-cfg.get_value("nest","time",0))
@@ -174,7 +174,7 @@ var day=-1
 var due=0
 func discover():
 	var n=0
-	for i in 20:
+	for i in NAMES.size():
 		if active(i): n+=1
 	var checks=[taps>=100,wins>0,bones.has(5),n>=10,eras>=3,lifetime>=1e9]
 	for j in 6:
@@ -202,7 +202,7 @@ func roll():
 	return "Spare "+FINDS[idx]+" traded for 1 shard"
 func depart(zone,now):
 	if trip>=0 or day==int(now/86400.): return false
-	for i in 20:
+	for i in NAMES.size():
 		if active(i):
 			lead=i
 			day=int(now/86400.)
@@ -237,7 +237,7 @@ func slam_power():
 func hatch_hits():
 	return 5 if skills[30] else (8 if skills[8] else 14)
 
-const FIELDS=["dna","total","count","alpha","gene","rare","relic","shards","muted","tool_id","power","skills","lifetime","prestige","mastery","eras","bones","badges","loot","grades","mutation","wins","taps","trip","due","day","lead","music","since","egg","wear","lands","meat","scales","legend"]
+const FIELDS=["dna","total","count","alpha","gene","rare","relic","shards","muted","tool_id","power","skills","lifetime","prestige","mastery","eras","bones","badges","loot","grades","mutation","wins","taps","trip","due","day","lead","music","since","egg","wear","lands","meat","scales","legend","depth","dig_end","dig_start","dig_zone"]
 var egg=0
 var wear=0
 var lands=0
@@ -264,7 +264,11 @@ func unpack_save(code):
 	if raw.sha256_text().left(16)!=pieces[1]: return false
 	var obj=JSON.parse_string(raw)
 	if not obj is Dictionary: return false
-	var limits={"lands":5,"mutation":4,"power":8,"tool_id":2,"trip":2,"lead":19,"skills":1,"relic":1,"grades":4,"bones":5,"gene":900,"mastery":1000,"alpha":420,"count":4200}
+	var limits={"lands":5,"mutation":4,"power":8,"tool_id":2,"trip":2,"lead":24,"dig_zone":2,"depth":100000000,"skills":1,"relic":1,"grades":4,"bones":5,"gene":900,"mastery":1000,"alpha":420,"count":4200}
+	for k in ["depth","dig_end","dig_start","dig_zone"]:
+		if not obj.has(k): obj[k]=0
+	for k in ["count","alpha"]:
+		if obj.get(k) is Array and obj[k].size()==20: obj[k].append_array([0,0,0,0,0])
 	for k in FIELDS:
 		if not obj.has(k): return false
 		var v=obj[k]
@@ -285,3 +289,30 @@ func unpack_save(code):
 	if obj.trip>=0 and obj.lead<0: return false
 	for k in FIELDS: set(k,obj[k])
 	return true
+
+const AGES=["Triassic","Jurassic","Cretaceous","Ice Age","Lost World"]
+const GIFTS=["Faster digs • 20%","Crew speed +20%","Tap DNA +35%","Double dig shards","All DNA +25%"]
+var depth=0
+var dig_start=0
+var dig_end=0
+var dig_zone=0
+func dig_time():
+	return ceili((120.+86280.*depth/(depth+180.)+depth*15.)*(.8 if eras%5==0 else 1.))
+func dig_shards():
+	return (1+floori(depth/3.))*(2 if eras%5==3 else 1)
+func excavate(stamp,zone):
+	if dig_end==0:
+		dig_start=stamp
+		dig_end=stamp+dig_time()
+		dig_zone=zone
+		return "Hunters started digging"
+	if stamp<dig_end: return ""
+	var award=dig_shards()
+	var before=bones.count(5)
+	var full=before==3
+	dig(dig_zone,1)
+	shards+=award
+	depth+=1
+	dig_start=0
+	dig_end=0
+	return ("Spare fossil" if full else ("Skeleton complete!" if bones.count(5)>before else "Museum fossil"))+"   +"+str(award+int(full))+" shards"

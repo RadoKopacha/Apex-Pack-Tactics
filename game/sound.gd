@@ -47,7 +47,7 @@ func play(i,pitch=1.,db=-7.):
 	player.volume_db=db
 	player.play()
 func voice(i,force=false):
-	if i>=10: i=[9,0,5,4,3,5,1,7,4,9][i-10]
+	if i>=10: i=[9,0,5,4,3,5,1,7,4,9,0,6,7,5,9][i-10]
 	var now=Time.get_ticks_msec()*.001
 	if not force and (now<rest or (i==0 and randf()>.12)): return
 	rest=now+5.

@@ -14,8 +14,18 @@ func camp_touch(c,p):
 		page=-1
 		return
 	if p.y<217:
-		page=clampi(int(p.x/144),0,4)
+		page=clampi(int(p.x/120),0,5)
 		report=""
+		return
+	if page==5:
+		if p.y>=770 and p.y<900 and not c.dig_end:
+			target_site=clampi(int(p.x/240),0,2)
+			report=""
+		elif p.y>=1010 and p.y<1140:
+			report=c.excavate(now(),target_site)
+			if report!="":
+				c.save_game()
+				print("DIG_ACTION_",c.depth)
 		return
 	var i=int((p.y-316)/149)
 	if p.y<316: return
@@ -68,9 +78,12 @@ func camp(c):
 	label(20,75,"‹ Nest",26,WHITE,133)
 	label(173,78,"Field camp",38)
 	label(447,73,str(int(minf(c.shards,999999)))+" shards",23,GOLD,255)
-	for i in 5:
-		box(i*144+3,134,138,70,18,GOLD if page==i else Color("21474c"))
-		label(i*144,178,["Museum","Treks","Artifacts","Eggs","Secrets"][i],21,INK if page==i else WHITE,144)
+	for i in 6:
+		box(i*120+3,134,114,70,18,GOLD if page==i else Color("21474c"))
+		label(i*120,178,["Museum","Treks","Artifacts","Eggs","Secrets","Dig site"][i],21,INK if page==i else WHITE,120)
+	if page==5:
+		quarry(c)
+		return
 	label(24,277,["Fossil gallery","Daily expedition","Artifact vault","Egg mutations","Hidden records"][page],38,WHITE,672)
 	for i in [3,3,4,5,6][page]:
 		var y=316+i*(99 if page==4 else 149)
@@ -102,7 +115,7 @@ func camp(c):
 				label(493,y+52,"+5% DNA" if c.badges[i] else "?",24,GOLD,170)
 	match page:
 		0:
-			label(0,856,"Find bones on treks and in boss fights.",24,MINT,720)
+			label(0,856,"Find bones at the Dig site, on treks and in fights.",24,MINT,720)
 			label(0,915,"Finished skeletons boost all DNA forever.",23,WHITE,720)
 			box(65,1050,590,96,25,GOLD)
 			label(65,1110,"Biome music   "+("On" if c.music else "Off"),28,INK,590)
@@ -153,3 +166,62 @@ func weather():
 		for i in 67:
 			var p=Vector2(fposmod(i*193-season*95,720),fmod(i*51+season*410,680))
 			draw_line(p,p+Vector2(-5,21),Color(.72,.93,1.,rain*.47),2,true)
+
+var target_site=0
+func hunter(at,side,working):
+	draw_set_transform(at,0,Vector2(side,1))
+	var swing=sin(clock*4.2) if working else 0.
+	var hip=Vector2(0,-29)
+	var neck=Vector2(11+swing*5,-62+swing*6)
+	for foot in [-19,18]:
+		limb(hip,Vector2(foot,0),6,Color("ae6038"))
+	limb(hip,neck,14,Color("713a25"))
+	limb(hip,neck,10,Color("c07b3e"))
+	limb(hip-Vector2(10,4),hip+Vector2(10,-6),3,INK)
+	draw_circle(neck-Vector2(0,14),14,Color("d48350"))
+	oval(neck-Vector2(4,23),16,10,Color("38251f"))
+	draw_circle(neck+Vector2(7,-14),2,INK)
+	var hand=neck+Vector2(18,9+swing*10)
+	limb(neck,hand,5,Color("e0965a"))
+	var end=hand+Vector2(31,12+swing*22)
+	limb(hand-Vector2(13,9),end,4,Color("e7b46b"))
+	limb(end-Vector2(6,-8),end+Vector2(6,-8),5,Color("a7b5ab"))
+	draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
+func duration_text(seconds):
+	return "%02d:%02d:%02d"%[floori(seconds/3600.),floori(seconds/60.)%60,seconds%60]
+func quarry(c):
+	var remaining=maxi(0,c.dig_end-now())
+	var chosen_zone=c.dig_zone if c.dig_end else target_site
+	var ratio=1.-float(remaining)/maxi(1,c.dig_end-c.dig_start) if c.dig_end else 0.
+	label(25,267,"Hunters’ dig   /   "+str((c.depth+1)*5)+" m",36,BONE,670)
+	for j in 6:
+		var y=301+67*j
+		draw_rect(Rect2(24,y,672,68),Color(["bf8548","9c5833","834435","623328","482d2b","34272b"][j]))
+		for k in 9: oval(Vector2(50+(j*73+k*151)%620,y+12+(j*37+k*17)%42),9+k%7,4,Color("25162162"))
+	var floor_y=440+ratio*235
+	draw_rect(Rect2(164,301,392,floor_y-301),Color("32272b"))
+	for side in [163,555]:
+		limb(Vector2(side,305),Vector2(side,floor_y),8,Color("714431"))
+	limb(Vector2(147,311),Vector2(571,311),10,Color("df9752"))
+	limb(Vector2(360,312),Vector2(360,floor_y-77),2,BONE)
+	draw_circle(Vector2(360,floor_y-72),37,Color("ffb73524"))
+	crystal(Vector2(360,floor_y-72),13,HONEY)
+	for side in [-1,1]:
+		hunter(Vector2(360+side*106,floor_y-7),-side,remaining>0)
+	for j in 7:
+		var pt=Vector2(312+j*16,floor_y+9+sin(j*.5)*7)
+		limb(pt,pt+Vector2(3,10+j%3*3),3,BONE)
+		draw_circle(pt,5,WHITE)
+	label(20,748,"Choose a fossil bed" if not c.dig_end else "Excavating   •   "+str(int(ratio*100))+"%",24,WHITE,680)
+	for j in 3:
+		slab(j*240+10,774,220,112,JADE if j==chosen_zone else SLATE)
+		label(j*240+16,819,["Styracosaurus","Stegosaurus","Brachiosaurus"][j],22,WHITE,208)
+		label(j*240+16,860,str(c.bones[j])+" / 5 bones",20,BONE,208)
+	label(20,935,"1 fossil   +   "+str(c.dig_shards())+" shards   •   "+c.AGES[c.eras%5],26,GOLD,680)
+	label(20,976,"Full sets redirect finds to unfinished skeletons",20,WHITE,680)
+	badge(46,1010,628,126,HONEY if not remaining else SLATE)
+	var action="Send hunters   "+duration_text(c.dig_time())
+	if c.dig_end: action="Digging   "+duration_text(remaining) if remaining else "Collect fossil"
+	label(55,1086,action,32,WHITE if remaining else INK,610)
+	label(10,1183,"Digging continues offline and through ascension",21,MINT,700)
+	label(10,1235,report,23,GOLD,700)
