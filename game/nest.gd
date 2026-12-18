@@ -116,6 +116,8 @@ func stats_draw():
 	socket(Vector2(360,447),153,COPPER)
 	label(36,275,c.NAMES[i],39,GOLD,648)
 	dino(i,Vector2(360,459),1.85,1,.25+.25*sin(clock*4),c.alpha[i]>0,c.relic[2]>0)
+	var anatomy=c.Atlas.form(c.eras,i)
+	label(36,589,c.Atlas.ROLES[anatomy[0]]+"   •   "+("Lost World original" if c.eras%5==4 else c.AGES[c.eras%5]),23,BONE,648)
 	label(36,634,c.attack_description(i),27,WHITE,648)
 	label(36,684,["Juvenile","Adult","Elder","Ancient"][c.stage(i)]+"   •   "+str(c.owned(i))+" owned",28,MINT,648)
 	label(36,748,num(c.strength(i))+" DNA per hit",28,WHITE,648)
@@ -257,7 +259,7 @@ func calls_view():
 	label(66,994,"Sound & vibration",27,WHITE)
 	badge(485,938,158,78,JADE if not c.muted else SLATE)
 	label(485,988,"Off" if c.muted else "On",28,WHITE,158)
-	label(48,1070,"Lifetime DNA   "+num(c.lifetime)+"     /     v0.8.0",22,BONE,624)
+	label(48,1070,"Lifetime DNA   "+num(c.lifetime)+"     /     v0.9.0",22,BONE,624)
 	badge(54,1110,612,94,HONEY)
 	label(54,1170,"Back to nest",32,OBSIDIAN,612)
 func strike_fx():
@@ -458,18 +460,18 @@ func pos(i):
 	var slot=maxi(0,crew.find(i))
 	var r=POS[slot]+Vector2(9*sin(clock*1.8+i),0)
 	var dir=1 if slot%2==0 else -1
-	if i==2:
+	if c.Atlas.flies(c.eras,i):
 		r+=Vector2(16*sin(clock*1.7),-35+16*cos(clock*2))
 		for a in flies:
-			if a[2]==0: return r.lerp(a[0],clampf(a[1]/3.,0,1))
+			if a[2]==0 and c.collector()==i: return r.lerp(a[0],clampf(a[1]/3.,0,1))
 	var a=anim[i]
 	var jump=sin(a*PI)
 	var target=contact(i)+Vector2(-dir*55,26)
 	var wind=windup(i)
-	if i in [3,10,11,14]: return r.lerp(target,a)+Vector2(-dir*wind*27,wind*12-7*a)
-	if i in [1,6,16,21]: return r.lerp(target,a)+Vector2(-dir*wind*18,jump*13)
-	if i==2: return r.lerp(target,a)+Vector2(-dir*wind*19,-jump*54)
-	return r.lerp(target,a)+Vector2(-dir*wind*14,-jump*(42 if i in [0,5,12,13,18,20,23] else 15))
+	if c.Atlas.form(c.eras,i)[1]=="frill": return r.lerp(target,a)+Vector2(-dir*wind*27,wind*12-7*a)
+	if c.Atlas.swings(c.eras,i): return r.lerp(target,a)+Vector2(-dir*wind*18,jump*13)
+	if c.Atlas.flies(c.eras,i): return r.lerp(target,a)+Vector2(-dir*wind*19,-jump*54)
+	return r.lerp(target,a)+Vector2(-dir*wind*14,-jump*(42 if c.Atlas.form(c.eras,i)[1] in ["runner","raptor"] else 15))
 func strike(i):
 	c.gain(c.strength(i))
 	if i==3: c.aura=7.+5*c.skills[4]+6*c.skills[31]
@@ -849,7 +851,7 @@ func _process(dt):
 		if a[1]<0: continue
 		if a[2]==0:
 			a[0]=Vector2(65+56*a[1],240+72*sin(a[1]*2))
-			if c.active(2) and a[1]>=3.: collect(a)
+			if a[1]>=3. and c.collector()>=0: collect(a)
 		else: a[0]+=Vector2(0,134)*dt
 		if a[0].x>760 or a[0].y>677: flies.erase(a)
 	for j in range(particles.size()-1,-1,-1):
@@ -1043,7 +1045,7 @@ func _draw():
 		var i=crew[slot]
 		var p=pos(i)+offset
 		var facing=1 if slot%2==0 else -1
-		if c.Atlas.model(c.eras,i) in [1,6,16,21]: facing*=-1
+		if c.Atlas.swings(c.eras,i): facing*=-1
 		if i!=2:
 			if slot>=2:
 				var edge=Vector2(0 if slot==2 else 720,385)
@@ -1199,9 +1201,9 @@ func shop_row(i,y):
 	var merge_ready=c.count[i]>=10
 	slab(10,y,700,78,Color("e9cf93") if i%2==0 else Color("dfbd80"),9)
 	socket(Vector2(60,y+39),33,Color("604638"))
-	thumbnail(i,Vector2(62,y+44),.43 if c.Atlas.model(c.eras,i) in [7,17,22] else .55,c.alpha[i]>0)
-	label(102,y+32,c.NAMES[i],23,OBSIDIAN,232)
-	label(102,y+60,"+"+num(delta)+" DNA/s",19,Color("15534a"),232)
+	thumbnail(i,Vector2(62,y+44),.56*c.Atlas.zoom(c.eras,i),c.alpha[i]>0)
+	label(102,y+29,c.NAMES[i],22,OBSIDIAN,232)
+	label(102,y+58,c.Atlas.ROLES[c.Atlas.form(c.eras,i)[0]]+"  +"+num(delta)+"/s",17,Color("15534a"),232)
 	if merge_ready:
 		badge(342,y+10,139,57,JADE)
 		label(346,y+46,"Merge 10",21,WHITE,131)

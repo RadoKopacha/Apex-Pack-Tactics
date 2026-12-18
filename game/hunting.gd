@@ -249,7 +249,7 @@ func hunt_draw(c):
 				var picked=pack.has(i)
 				slab(x,y,162,125,Color("256c5f") if picked else (SLATE if active else Color("213036")))
 				oval(Vector2(x+81,y+81),47,7,Color("101c2390"))
-				var zoom=.51 if c.Atlas.model(c.eras,i) in [7,17,22] else .72
+				var zoom=.70*c.Atlas.zoom(c.eras,i)
 				if picked: dino(i,Vector2(x+80,y+58),zoom,1,.35*maxf(0.,sin(clock*3+i)),c.alpha[i]>0)
 				else: thumbnail(i,Vector2(x+80,y+58),zoom,c.alpha[i]>0)
 				if not active:

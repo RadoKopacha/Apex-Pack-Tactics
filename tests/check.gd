@@ -114,6 +114,7 @@ func test():
 	assert(back.prestige==20 and back.mastery[0]==1 and back.shards==19)
 	var world=g.Colony.new()
 	var seen={}
+	var shapes={}
 	for age in 5:
 		assert(world.NAMES.size()==20)
 		world.gain(world.next_goal())
@@ -122,7 +123,10 @@ func test():
 			assert(not seen.has(title))
 			seen[title]=true
 			assert(world.buy(j) and world.strength(j)>0)
-			assert(world.Atlas.model(age,j)<25)
+			assert(world.Atlas.model(age,j)==age*20+j)
+			var shape=JSON.stringify(world.Atlas.form(age,j).slice(1))
+			assert(not shapes.has(shape))
+			shapes[shape]=true
 		assert(world.reward()==10)
 		world.reset()
 	assert(seen.size()==100 and world.cycle()==1 and world.next_goal()==6e12)
@@ -378,6 +382,37 @@ func test():
 	assert(resumed.excavate(200+first_time,0)!="")
 	assert(resumed.bones[2]==1 and resumed.depth==1 and resumed.dig_time()>first_time)
 	print("QUARRY_PASS")
+	var sheet=load("res://art.gd").new()
+	root.add_child(sheet)
+	var counters=[0]
+	sheet.draw.connect(func():
+		for age_index in 5:
+			sheet.era_tint=age_index
+			for idx in 20:
+				for phase_index in 5:
+					sheet.clock=phase_index*.3
+					sheet.dino(idx,Vector2(200,300),1.,1,phase_index*.25,phase_index==4)
+					counters[0]+=1
+	)
+	for age_index in 5:
+		var team=g.Colony.new()
+		team.eras=age_index
+		var flyers=0
+		var grazers=0
+		for idx in 20:
+			if team.Atlas.flies(age_index,idx):
+				flyers+=1
+				team.count[idx]=1
+				assert(team.collector()==idx)
+				team.count[idx]=0
+			if team.Atlas.form(age_index,idx)[0]=="H": grazers+=1
+		assert(flyers>=3 and grazers>=8)
+	sheet.queue_redraw()
+	await process_frame
+	await process_frame
+	assert(counters[0]>=500)
+	print("ANATOMY_PASS ",shapes.size()," forms ",counters[0]," poses")
+	sheet.queue_free()
 	g.queue_free()
 	await process_frame
 	print("NEST_PASS")

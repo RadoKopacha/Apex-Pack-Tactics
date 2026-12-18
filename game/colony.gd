@@ -3,8 +3,13 @@ const Atlas=preload("res://atlas.gd")
 var NAMES:
 	get: return Atlas.LIST[eras%5]
 func attack_description(i):
-	if i in [2,3,4]: return TRAITS[i]
-	return TRAITS[Atlas.model(eras,i)]
+	if i in [3,4]: return TRAITS[i]
+	if Atlas.flies(eras,i): return "Dives for amber flies"
+	return Atlas.ATTACKS[Atlas.form(eras,i)[1]]
+func collector():
+	for i in NAMES.size():
+		if active(i) and Atlas.flies(eras,i): return i
+	return -1
 func interval(i):
 	return DELAY[i]*Atlas.tempo(eras,i)
 const PRICES=[30,165,560,1700,5200,16000,64000,250000,1000000,4000000,14e6,48e6,170e6,640e6,2.4e9,9e9,34e9,130e9,500e9,2e12,420,3200,32000,490000,2600000]
