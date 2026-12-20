@@ -464,6 +464,12 @@ func test():
 	copy_mine.reset()
 	assert(copy_mine.eras==1 and copy_mine.shaft==end_depth)
 	print("EXCAVATION_PASS")
+	assert(sheet.rigs.size()==100)
+	for idx in 100:
+		var frame=sheet.CELLS[idx]
+		assert(frame[2]>100 and frame[3]>45)
+		assert(frame[0]+frame[2]<=1440 and frame[1]+frame[3]<=900)
+	print("SPRITE_PASS 100")
 	print("ANATOMY_PASS ",shapes.size()," forms ",counters[0]," poses")
 	sheet.queue_free()
 	g.queue_free()
